@@ -12,7 +12,7 @@
 <nav class="topnav" aria-label="Modules"><a href="../modules/01-embedded-c.html"><span class="nav-n">1</span>Embedded C</a><a href="../modules/02-mcu-peripherals.html"><span class="nav-n">2</span>MCU</a><a href="../modules/03-comm-protocols.html"><span class="nav-n">3</span>Protocols</a><a href="../modules/04-rtos.html" aria-current="page"><span class="nav-n">4</span>RTOS</a><a href="../modules/05-do178c.html"><span class="nav-n">5</span>DO-178C</a><a class="nav-quiz" href="../quiz/index.html">Expert quiz</a></nav>
 </div></header>
 <div class="layout has-toc">
-<nav class="toc" aria-label="On this page"><details open><summary>On this page</summary><ol><li><a href="#1-beginner">Beginner</a><ol><li class="sub"><a href="#1-1-why-an-rtos">Why an RTOS?</a></li><li class="sub"><a href="#1-2-tasks-and-states">Tasks and states</a></li><li class="sub"><a href="#1-3-the-tick">The tick</a></li></ol></li><li><a href="#2-intermediate">Intermediate</a><ol><li class="sub"><a href="#2-1-pre-emptive-priority-scheduling">Pre-emptive priority scheduling</a></li><li class="sub"><a href="#2-2-inter-task-communication">Inter-task communication</a></li><li class="sub"><a href="#2-3-calling-rtos-functions-from-isrs">Calling RTOS functions from ISRs</a></li><li class="sub"><a href="#2-4-periodic-tasks">Periodic tasks</a></li></ol></li><li><a href="#3-advanced">Advanced</a><ol><li class="sub"><a href="#3-1-priority-inversion">Priority inversion</a></li><li class="sub"><a href="#3-2-deadlock">Deadlock</a></li><li class="sub"><a href="#3-3-stack-sizing">Stack sizing</a></li><li class="sub"><a href="#3-4-reentrancy-and-shared-code">Reentrancy and shared code</a></li><li class="sub"><a href="#3-5-schedulability-rate-monotonic-scheduling">Schedulability: rate-monotonic scheduling</a></li></ol></li><li><a href="#4-expert-real-time-analysis-partitioning-and-certified-rtos-use">Expert: real-time analysis, partitioning and certified RTOS use</a><ol><li class="sub"><a href="#4-1-response-time-analysis-fixed-priority-pre-emptive">Response-time analysis (fixed-priority, pre-emptive)</a></li><li class="sub"><a href="#4-2-wcet-in-practice">WCET in practice</a></li><li class="sub"><a href="#4-3-resource-access-protocols">Resource access protocols</a></li><li class="sub"><a href="#4-4-interrupts-and-the-kernel-freertos-on-cortex-m">Interrupts and the kernel (FreeRTOS on Cortex-M)</a></li><li class="sub"><a href="#4-5-deterministic-memory">Deterministic memory</a></li><li class="sub"><a href="#4-6-cyclic-executive-vs-pre-emptive-rtos">Cyclic executive vs pre-emptive RTOS</a></li><li class="sub"><a href="#4-7-partitioning-arinc-653-ima">Partitioning: ARINC 653 (IMA)</a></li><li class="sub"><a href="#4-8-multicore">Multicore</a></li><li class="sub"><a href="#4-9-using-an-rtos-in-a-certified-system">Using an RTOS in a certified system</a></li></ol></li><li><a href="#key-takeaways">Key takeaways</a><ol></ol></li><li><a href="#self-check">Self-check</a><ol></ol></li></ol></details></nav>
+<nav class="toc" aria-label="On this page"><details open><summary>On this page</summary><ol><li><a href="#1-beginner">Beginner</a><ol><li class="sub"><a href="#1-1-why-an-rtos">Why an RTOS?</a></li><li class="sub"><a href="#1-2-tasks-and-states">Tasks and states</a></li><li class="sub"><a href="#1-3-the-tick">The tick</a></li></ol></li><li><a href="#2-intermediate">Intermediate</a><ol><li class="sub"><a href="#2-1-pre-emptive-priority-scheduling">Pre-emptive priority scheduling</a></li><li class="sub"><a href="#2-2-inter-task-communication">Inter-task communication</a></li><li class="sub"><a href="#2-3-calling-rtos-functions-from-isrs">Calling RTOS functions from ISRs</a></li><li class="sub"><a href="#2-4-periodic-tasks">Periodic tasks</a></li></ol></li><li><a href="#3-advanced">Advanced</a><ol><li class="sub"><a href="#3-1-priority-inversion">Priority inversion</a></li><li class="sub"><a href="#3-2-deadlock">Deadlock</a></li><li class="sub"><a href="#3-3-stack-sizing">Stack sizing</a></li><li class="sub"><a href="#3-4-reentrancy-and-shared-code">Reentrancy and shared code</a></li><li class="sub"><a href="#3-5-schedulability-rate-monotonic-scheduling">Schedulability: rate-monotonic scheduling</a></li></ol></li><li><a href="#4-expert-real-time-analysis-partitioning-and-certified-rtos-use">Expert: real-time analysis, partitioning and certified RTOS use</a><ol><li class="sub"><a href="#4-1-response-time-analysis-fixed-priority-pre-emptive">Response-time analysis (fixed-priority, pre-emptive)</a></li><li class="sub"><a href="#4-2-wcet-in-practice">WCET in practice</a></li><li class="sub"><a href="#4-3-resource-access-protocols">Resource access protocols</a></li><li class="sub"><a href="#4-4-interrupts-and-the-kernel-freertos-on-cortex-m">Interrupts and the kernel (FreeRTOS on Cortex-M)</a></li><li class="sub"><a href="#4-5-deterministic-memory">Deterministic memory</a></li><li class="sub"><a href="#4-6-cyclic-executive-vs-pre-emptive-rtos">Cyclic executive vs pre-emptive RTOS</a></li><li class="sub"><a href="#4-7-partitioning-arinc-653-ima">Partitioning: ARINC 653 (IMA)</a></li><li class="sub"><a href="#4-8-multicore">Multicore</a></li><li class="sub"><a href="#4-9-using-an-rtos-in-a-certified-system">Using an RTOS in a certified system</a></li></ol></li><li><a href="#lab-exercises">Lab exercises</a><ol><li class="sub"><a href="#lab-1-rate-monotonic-schedulability-worksheet-intermediate-30-min">Lab 1: Rate-monotonic schedulability worksheet (intermediate, 30 min)</a></li><li class="sub"><a href="#lab-2-priority-inversion-timeline-intermediate-30-min">Lab 2: Priority inversion timeline (intermediate, 30 min)</a></li><li class="sub"><a href="#lab-3-find-the-bugs-in-the-producer-consumer-code-advanced-45-min">Lab 3: Find the bugs in the producer / consumer code (advanced, 45 min)</a></li><li class="sub"><a href="#lab-4-tick-and-timer-arithmetic-intermediate-30-min">Lab 4: Tick and timer arithmetic (intermediate, 30 min)</a></li></ol></li><li><a href="#key-takeaways">Key takeaways</a><ol></ol></li><li><a href="#self-check">Self-check</a><ol></ol></li></ol></details></nav>
 <main class="content">
 <h1>Module 4 — RTOS Fundamentals</h1>
 <p><a href="03-comm-protocols.html">← Module 3</a> · <a href="../index.html">Course home</a> · <a href="05-do178c.html">Next: DO-178C →</a> · <a href="../quiz/index.html?module=rtos">Take the quiz</a></p>
@@ -286,6 +286,653 @@ configuration items.</li>
 watchdog only when all have reported within their deadlines.</li>
 </ul>
 <hr>
+<h2 id="lab-exercises">Lab exercises</h2>
+<p>Four hands-on labs. Each runs on a Linux host with <code>gcc</code> (no board needed): the RTOS is simulated in plain C, so the
+results are exact and repeatable. Try each lab before opening the solution. Every program below was compiled with
+<code>gcc -Wall -Wextra -std=c11</code> and run, and every number quoted in the solutions came from those runs. FreeRTOS
+names (<code>vTaskDelayUntil</code>, <code>xQueueSendFromISR</code>...) are examples only: check your RTOS documentation for the exact
+API, return values and units.</p>
+<h3 id="lab-1-rate-monotonic-schedulability-worksheet-intermediate-30-min">Lab 1: Rate-monotonic schedulability worksheet (intermediate, 30 min)</h3>
+<p><strong>Goal.</strong> Compare the utilisation bound with exact response-time analysis (section 4.1), and see how blocking
+changes the answer.</p>
+<p><strong>Starter material.</strong> Two 4-task sets (times in ms, deadline = period, priorities in the order listed, highest first).
+Set B&#39;s lowest-priority task τ4 holds a lock shared with τ1, τ2 and τ3 for up to 9 ms.</p>
+<table>
+<thead>
+<tr>
+<th>Set</th>
+<th>τ1 (C / T)</th>
+<th>τ2 (C / T)</th>
+<th>τ3 (C / T)</th>
+<th>τ4 (C / T)</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>A</td>
+<td>2 / 10</td>
+<td>4 / 20</td>
+<td>8 / 40</td>
+<td>14 / 80</td>
+</tr>
+<tr>
+<td>B</td>
+<td>2 / 10</td>
+<td>3 / 15</td>
+<td>5 / 30</td>
+<td>11 / 60</td>
+</tr>
+</tbody></table>
+<p>The program below runs the iteration from section 4.1. It is loaded with Set A and no blocking. <code>B</code> is the
+blocking term.</p>
+<pre><code class="language-c">#include &lt;stdio.h&gt;
+#include &lt;stdint.h&gt;
+
+typedef struct { const char *name; uint32_t C, T, D, B; } Task;
+
+/* Tasks are listed highest priority first. Returns response time, or 0 if &gt; D. */
+static uint32_t response_time(const Task *t, int i)
+{
+    uint32_t r = t[i].C + t[i].B;
+    for (;;) {
+        uint32_t next = t[i].C + t[i].B;
+        for (int j = 0; j &lt; i; j++)
+            next += ((r + t[j].T - 1) / t[j].T) * t[j].C;   /* ceil(r/Tj)*Cj */
+        if (next == r) return r;
+        r = next;
+        if (r &gt; t[i].D) return r;          /* already past the deadline: stop */
+    }
+}
+
+int main(void)
+{
+    Task set[] = {                         /* all times in ms; edit and re-run */
+        { &quot;t1&quot;,  2, 10, 10, 0 },
+        { &quot;t2&quot;,  4, 20, 20, 0 },
+        { &quot;t3&quot;,  8, 40, 40, 0 },
+        { &quot;t4&quot;, 14, 80, 80, 0 },
+    };
+    const int n = (int)(sizeof set / sizeof set[0]);
+    double u = 0.0;
+    for (int i = 0; i &lt; n; i++) u += (double)set[i].C / set[i].T;
+    printf(&quot;U = %.4f\n&quot;, u);
+    for (int i = 0; i &lt; n; i++) {
+        uint32_t r = response_time(set, i);
+        printf(&quot;%s: R = %2u  D = %2u  %s\n&quot;, set[i].name, (unsigned)r,
+               (unsigned)set[i].D, r &lt;= set[i].D ? &quot;meets deadline&quot; : &quot;MISSES deadline&quot;);
+    }
+    return 0;
+}
+</code></pre>
+<p><strong>Tasks.</strong></p>
+<ol>
+<li>Compute U for both sets and compare with the n = 4 bound 4·(2^(1/4) − 1).</li>
+<li>Run the program for Set A. What does the bound test say, and what does exact analysis say?</li>
+<li>Edit the table for Set B and run it with B = 0 for every task.</li>
+<li>Set B = 9 for τ1, τ2 and τ3 (τ4 has no lower-priority task, so B = 0). Re-run. Which tasks now fail?</li>
+<li>By trial, find the longest critical section of τ4 for which Set B still passes.</li>
+</ol>
+<details><summary>Solution</summary>
+
+<ol>
+<li>The bound is 0.7568. Set A has U = 0.7750 (above the bound). Set B has U = 0.7500 (below it).</li>
+<li>For Set A the utilisation test is inconclusive, because it is only sufficient. Exact analysis gives
+R = 2, 6, 16, 38 ms against deadlines 10, 20, 40, 80 ms, so <strong>Set A is schedulable</strong> even though U is above the
+bound. The periods are harmonic, which is why RM does better than the worst-case bound.</li>
+<li>Set B with B = 0: R = 2, 5, 10, 28 ms against 10, 15, 30, 60 ms. All deadlines are met, as the bound promised.</li>
+<li>With a 9 ms blocking term the results are R = 11, 16, 26, 28 ms. <strong>τ1 (11 &gt; 10) and τ2 (16 &gt; 15) miss their
+deadlines</strong>; τ3 (26 ≤ 30) and τ4 still pass. The bound test (U = 0.75 &lt; 0.7568) said &quot;safe&quot;, but it
+does not include blocking at all.</li>
+<li>A blocking term of 8 ms gives R = 10, 15, 25, 28 ms, which still meets every deadline (τ1 and τ2 exactly on their
+deadlines). 9 ms fails. So the longest tolerable critical section is 8 ms. The margin is zero at that point, so
+in a real design you would want a smaller critical section.</li>
+</ol>
+<p>Lesson: the utilisation bound can be both too pessimistic (Set A) and, once shared resources exist, not
+sufficient on its own (Set B). Response-time analysis with an explicit B term handles both.</p>
+</details>
+
+<h3 id="lab-2-priority-inversion-timeline-intermediate-30-min">Lab 2: Priority inversion timeline (intermediate, 30 min)</h3>
+<p><strong>Goal.</strong> Reproduce unbounded priority inversion in a tick-by-tick model, then show how priority inheritance bounds it.</p>
+<p><strong>Starter material.</strong> Three tasks share one mutex. A bigger number is a more urgent priority. <code>w</code> is one tick of
+CPU work, <code>L</code> locks and <code>U</code> unlocks the mutex (both take no time). In the printed trace <code>#</code> means running, <code>.</code>
+means ready or blocked, and a blank means not yet arrived or finished.</p>
+<table>
+<thead>
+<tr>
+<th>Task</th>
+<th>Priority</th>
+<th>Arrives</th>
+<th>Script</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>L</td>
+<td>1</td>
+<td>tick 0</td>
+<td><code>wLwwwwUw</code> (4 ticks inside the mutex)</td>
+</tr>
+<tr>
+<td>M</td>
+<td>2</td>
+<td>tick 3</td>
+<td><code>wwwwww</code> (never uses the mutex)</td>
+</tr>
+<tr>
+<td>H</td>
+<td>3</td>
+<td>tick 2</td>
+<td><code>wLwUw</code></td>
+</tr>
+</tbody></table>
+<pre><code class="language-c">#include &lt;stdio.h&gt;
+#include &lt;stdbool.h&gt;
+#include &lt;string.h&gt;
+
+/* Tick-by-tick model of three tasks and one mutex. A bigger number is a more urgent priority.
+ * Script characters: &#39;w&#39; = one tick of CPU work, &#39;L&#39; = lock the mutex (takes no time),
+ * &#39;U&#39; = unlock it (takes no time). */
+typedef struct { const char *name; int prio, arrive; const char *script; int pc, finish; } Task;
+
+#define N 3
+#define TICKS 24
+
+static int owner = -1;
+
+static bool is_blocked(const Task *t) { return t-&gt;script[t-&gt;pc] == &#39;L&#39; &amp;&amp; owner != -1; }
+
+static int effective_prio(const Task *t, int i, bool inherit)
+{
+    int p = t[i].prio;
+    if (inherit &amp;&amp; owner == i)
+        for (int j = 0; j &lt; N; j++)
+            if (j != i &amp;&amp; t[j].pc &lt; (int)strlen(t[j].script) &amp;&amp; t[j].arrive &gt;= 0 &amp;&amp;
+                is_blocked(&amp;t[j]) &amp;&amp; t[j].prio &gt; p)
+                p = t[j].prio;
+    return p;
+}
+
+/* Execute zero-time operations of every arrived task, most urgent first. */
+static void settle(Task *t, int tick)
+{
+    for (;;) {
+        int i = -1;
+        for (int k = 0; k &lt; N; k++)
+            if (tick &gt;= t[k].arrive &amp;&amp; t[k].script[t[k].pc] != 0) {
+                char c = t[k].script[t[k].pc];
+                if (c == &#39;U&#39; || (c == &#39;L&#39; &amp;&amp; owner == -1))
+                    if (i &lt; 0 || t[k].prio &gt; t[i].prio) i = k;
+            }
+        if (i &lt; 0) break;
+        if (t[i].script[t[i].pc] == &#39;U&#39;) owner = -1; else owner = i;
+        t[i].pc++;
+        if (t[i].script[t[i].pc] == 0) t[i].finish = tick;
+        /* loop again: an unlock may release a waiter */
+    }
+}
+
+static void run(bool inherit)
+{
+    Task t[N] = {
+        { &quot;L&quot;, 1, 0, &quot;wLwwwwUw&quot;, 0, 0 },
+        { &quot;M&quot;, 2, 3, &quot;wwwwww&quot;,   0, 0 },
+        { &quot;H&quot;, 3, 2, &quot;wLwUw&quot;,    0, 0 },
+    };
+    char row[N][TICKS + 1];
+    owner = -1;
+    for (int tick = 0; tick &lt; TICKS; tick++) {
+        settle(t, tick);
+        int best = -1, bestp = -1;
+        for (int i = 0; i &lt; N; i++) {
+            if (tick &lt; t[i].arrive || t[i].script[t[i].pc] == 0 || is_blocked(&amp;t[i])) continue;
+            int p = effective_prio(t, i, inherit);
+            if (p &gt; bestp) { bestp = p; best = i; }
+        }
+        for (int i = 0; i &lt; N; i++) row[i][tick] = (i == best) ? &#39;#&#39; : ((tick &gt;= t[i].arrive &amp;&amp; t[i].script[t[i].pc] != 0) ? &#39;.&#39; : &#39; &#39;);
+        if (best &gt;= 0) {
+            t[best].pc++;
+            if (t[best].script[t[best].pc] == 0) t[best].finish = tick + 1;
+        }
+    }
+    printf(&quot;%s\n  tick:      &quot;, inherit ? &quot;WITH priority inheritance&quot; : &quot;WITHOUT priority inheritance&quot;);
+    for (int k = 0; k &lt; 20; k++) printf(&quot;%d&quot;, k % 10);
+    printf(&quot;\n&quot;);
+    for (int i = 0; i &lt; N; i++) { row[i][20] = 0; printf(&quot;  %s (p%d):    %s  finishes at tick %d\n&quot;, t[i].name, t[i].prio, row[i], t[i].finish); }
+    printf(&quot;  H arrived at tick %d, response time %d ticks\n\n&quot;, t[2].arrive, t[2].finish - t[2].arrive);
+}
+
+int main(void) { run(false); run(true); return 0; }
+</code></pre>
+<p><strong>Tasks.</strong></p>
+<ol>
+<li>Build and run it, and read the two traces.</li>
+<li>How many ticks is H blocked (ready but waiting for the mutex) in each case, and what is H&#39;s response time?</li>
+<li>Which task is the <em>cause</em> of the inversion, and why does the length of M&#39;s work matter without inheritance?</li>
+<li>Change M&#39;s script to 12 <code>w</code> characters (and enlarge <code>TICKS</code> and the printed range if you want to see the
+whole trace). Predict H&#39;s response time in both cases, then check.</li>
+<li>State the bound on H&#39;s blocking time with inheritance.</li>
+</ol>
+<details><summary>Solution</summary>
+
+<p>Output of the program:</p>
+<pre><code>WITHOUT priority inheritance
+  tick:      01234567890123456789
+  L (p1):    ##.......###..#       finishes at tick 15
+  M (p2):       ######             finishes at tick 9
+  H (p3):      #.........##        finishes at tick 14
+  H arrived at tick 2, response time 12 ticks
+
+WITH priority inheritance
+  tick:      01234567890123456789
+  L (p1):    ##.###........#       finishes at tick 15
+  M (p2):       .....######        finishes at tick 14
+  H (p3):      #...##              finishes at tick 8
+  H arrived at tick 2, response time 6 ticks
+</code></pre>
+<ol start="2">
+<li>Without inheritance H is blocked for 9 ticks (ticks 3 to 11) and its response time is 12 ticks. With
+inheritance it is blocked for 3 ticks (ticks 3 to 5) and the response time is 6 ticks.</li>
+<li>L holds the mutex that H needs, so H waits for L. That is normal. The <em>inversion</em> is that M, which has a
+priority between them and no interest in the mutex, pre-empts L from tick 3 to tick 8 (6 ticks), and H is
+delayed by all of it. M&#39;s run time is not bounded by anything H or L does.</li>
+<li>With a 12-tick M, H&#39;s response time grows to 18 ticks without inheritance (it grows by the extra 6 ticks), and
+stays at 6 ticks with inheritance (M cannot run while L holds the inherited priority of H).</li>
+<li>With inheritance H waits at most for the <strong>remainder of one critical section</strong> of the lower-priority task.
+Here L&#39;s critical section is 4 ticks and 1 tick had already been done when H arrived, so 3 ticks remained
+and H was blocked for exactly 3. In the response-time formula of section 4.1 this is the B term. Remember
+that priority inheritance does not prevent deadlock, and with several mutexes the blocking can chain (see
+section 4.3). In FreeRTOS a binary semaphore used as a lock does not inherit, so use a mutex.</li>
+</ol>
+</details>
+
+<h3 id="lab-3-find-the-bugs-in-the-producer-consumer-code-advanced-45-min">Lab 3: Find the bugs in the producer / consumer code (advanced, 45 min)</h3>
+<p><strong>Goal.</strong> Find four real RTOS concurrency bugs by running a host harness, then explain and fix each.</p>
+<p><strong>Starter material.</strong> A pthread harness: threads stand in for tasks, a thread with <code>in_isr</code> set stands in for an
+ISR, and <code>queue_send</code> / <code>queue_send_from_isr</code> / <code>queue_receive</code> mimic an RTOS queue (<code>WAIT_FOREVER</code> means no
+timeout). An <code>alarm(3)</code> plays the part of the watchdog and kills a hung run. Each scenario has one planted bug.</p>
+<pre><code class="language-c">/* Host-side mini RTOS harness: pthreads stand in for tasks, a thread flagged in_isr stands in for an ISR.
+ * Build:  gcc -Wall -Wextra -std=c11 -pthread lab3.c -o lab3
+ * Run one scenario at a time: ./lab3 1   (1 = race, 2 = ISR, 3 = mutex across wait, 4 = unbounded wait) */
+#define _POSIX_C_SOURCE 200809L
+#include &lt;pthread.h&gt;
+#include &lt;stdint.h&gt;
+#include &lt;stdio.h&gt;
+#include &lt;stdlib.h&gt;
+#include &lt;time.h&gt;
+#include &lt;unistd.h&gt;
+
+#define WAIT_FOREVER (-1)
+#define QLEN 4
+
+/* ---- tiny queue API (names echo FreeRTOS; check your RTOS manual for the real ones) ---- */
+typedef struct {
+    pthread_mutex_t m; pthread_cond_t not_empty, not_full;
+    int buf[QLEN]; int head, count;
+} Queue;
+
+static __thread int in_isr;                       /* 1 while the calling thread plays an ISR */
+
+static void queue_init(Queue *q)
+{
+    pthread_condattr_t a; pthread_condattr_init(&amp;a); pthread_condattr_setclock(&amp;a, CLOCK_MONOTONIC);
+    pthread_mutex_init(&amp;q-&gt;m, NULL);
+    pthread_cond_init(&amp;q-&gt;not_empty, &amp;a); pthread_cond_init(&amp;q-&gt;not_full, &amp;a);
+    q-&gt;head = q-&gt;count = 0;
+}
+
+static int wait_cv(pthread_cond_t *c, pthread_mutex_t *m, int ms)   /* 0 = signalled, -1 = timeout */
+{
+    if (ms == WAIT_FOREVER) { pthread_cond_wait(c, m); return 0; }
+    struct timespec t; clock_gettime(CLOCK_MONOTONIC, &amp;t);
+    t.tv_nsec += (long)ms * 1000000L; t.tv_sec += t.tv_nsec / 1000000000L; t.tv_nsec %= 1000000000L;
+    return pthread_cond_timedwait(c, m, &amp;t) ? -1 : 0;
+}
+
+static int queue_send(Queue *q, int v, int ms)            /* may block: tasks only */
+{
+    if (in_isr) { fprintf(stderr, &quot;KERNEL ASSERT: blocking API called from an ISR\n&quot;); abort(); }
+    pthread_mutex_lock(&amp;q-&gt;m);
+    while (q-&gt;count == QLEN)
+        if (wait_cv(&amp;q-&gt;not_full, &amp;q-&gt;m, ms)) { pthread_mutex_unlock(&amp;q-&gt;m); return -1; }
+    q-&gt;buf[(q-&gt;head + q-&gt;count++) % QLEN] = v;
+    pthread_cond_signal(&amp;q-&gt;not_empty); pthread_mutex_unlock(&amp;q-&gt;m);
+    return 0;
+}
+
+__attribute__((unused)) static int queue_send_from_isr(Queue *q, int v)           /* never blocks */
+{
+    int rc = -1;
+    pthread_mutex_lock(&amp;q-&gt;m);
+    if (q-&gt;count &lt; QLEN) { q-&gt;buf[(q-&gt;head + q-&gt;count++) % QLEN] = v; rc = 0; pthread_cond_signal(&amp;q-&gt;not_empty); }
+    pthread_mutex_unlock(&amp;q-&gt;m);
+    return rc;
+}
+
+static int queue_receive(Queue *q, int *v, int ms)
+{
+    pthread_mutex_lock(&amp;q-&gt;m);
+    while (q-&gt;count == 0)
+        if (wait_cv(&amp;q-&gt;not_empty, &amp;q-&gt;m, ms)) { pthread_mutex_unlock(&amp;q-&gt;m); return -1; }
+    *v = q-&gt;buf[q-&gt;head]; q-&gt;head = (q-&gt;head + 1) % QLEN; q-&gt;count--;
+    pthread_cond_signal(&amp;q-&gt;not_full); pthread_mutex_unlock(&amp;q-&gt;m);
+    return 0;
+}
+
+static void ms_sleep(int ms) { struct timespec t = { ms / 1000, (long)(ms % 1000) * 1000000L }; nanosleep(&amp;t, NULL); }
+
+/* ---- Scenario 1: event counter shared by an &quot;ISR&quot; thread and a task ---- */
+static uint32_t events;
+__attribute__((unused)) static pthread_mutex_t events_lock = PTHREAD_MUTEX_INITIALIZER;
+#define EVENTS_EACH 1000000
+
+static void *isr_counter(void *arg)
+{
+    (void)arg; in_isr = 1;
+    for (int i = 0; i &lt; EVENTS_EACH; i++) {
+        events++;
+    }
+    return NULL;
+}
+
+static void *task_counter(void *arg)
+{
+    (void)arg;
+    for (int i = 0; i &lt; EVENTS_EACH; i++) {
+        events++;
+    }
+    return NULL;
+}
+
+static void scenario1(void)
+{
+    pthread_t a, b;
+    pthread_create(&amp;a, NULL, isr_counter, NULL); pthread_create(&amp;b, NULL, task_counter, NULL);
+    pthread_join(a, NULL); pthread_join(b, NULL);
+    printf(&quot;events = %u, expected %u\n&quot;, (unsigned)events, (unsigned)(2 * EVENTS_EACH));
+}
+
+/* ---- Scenario 2: an ISR forwards samples to a task through a queue ---- */
+static void *adc_isr(void *arg)
+{
+    Queue *q = arg; in_isr = 1;
+    for (int i = 0; i &lt; 3; i++) {
+        queue_send(q, i, 10);
+    }
+    return NULL;
+}
+
+static void scenario2(void)
+{
+    static Queue q; queue_init(&amp;q);
+    pthread_t t; pthread_create(&amp;t, NULL, adc_isr, &amp;q); pthread_join(t, NULL);
+    int v, n = 0;
+    while (queue_receive(&amp;q, &amp;v, 20) == 0) n++;
+    printf(&quot;task received %d samples\n&quot;, n);
+}
+
+/* ---- Scenario 3: producer updates a shared configuration, consumer reads it ---- */
+static Queue q3;
+static pthread_mutex_t cfg_lock = PTHREAD_MUTEX_INITIALIZER;
+static int cfg_scale = 2;
+
+static void *producer3(void *arg)
+{
+    (void)arg;
+    for (int i = 0; i &lt; 20; i++) {
+        pthread_mutex_lock(&amp;cfg_lock);
+        queue_send(&amp;q3, i * cfg_scale, WAIT_FOREVER);        /* may block while holding cfg_lock */
+        pthread_mutex_unlock(&amp;cfg_lock);
+    }
+    return NULL;
+}
+
+static void *consumer3(void *arg)
+{
+    (void)arg; int v, n = 0;
+    while (queue_receive(&amp;q3, &amp;v, 200) == 0) {
+        pthread_mutex_lock(&amp;cfg_lock); int scale = cfg_scale; pthread_mutex_unlock(&amp;cfg_lock);
+        (void)scale; n++; ms_sleep(2);                       /* slow consumer: the queue fills up */
+    }
+    printf(&quot;consumer processed %d items\n&quot;, n);
+    return NULL;
+}
+
+static void scenario3(void)
+{
+    queue_init(&amp;q3);
+    pthread_t p, c; pthread_create(&amp;p, NULL, producer3, NULL); pthread_create(&amp;c, NULL, consumer3, NULL);
+    pthread_join(p, NULL); pthread_join(c, NULL);
+}
+
+/* ---- Scenario 4: consumer must report to a supervisor, but the producer stops after 3 items ---- */
+static Queue q4;
+static volatile int checkins;
+
+static void *producer4(void *arg)
+{
+    (void)arg;
+    for (int i = 0; i &lt; 3; i++) { queue_send(&amp;q4, i, 10); ms_sleep(10); }
+    return NULL;                                             /* then it stops, e.g. a sensor fault */
+}
+
+static void *consumer4(void *arg)
+{
+    (void)arg; int v;
+    for (;;) {
+        queue_receive(&amp;q4, &amp;v, WAIT_FOREVER);
+        checkins++;                                          /* check-in for the supervisor */
+    }
+    return NULL;
+}
+
+static void scenario4(void)
+{
+    queue_init(&amp;q4);
+    pthread_t p, c; pthread_create(&amp;p, NULL, producer4, NULL); pthread_create(&amp;c, NULL, consumer4, NULL);
+    pthread_join(p, NULL); pthread_join(c, NULL);
+    printf(&quot;check-ins = %d\n&quot;, checkins);
+}
+
+int main(int argc, char **argv)
+{
+    int s = argc &gt; 1 ? atoi(argv[1]) : 0;
+    alarm(3);                                                /* stand-in for the watchdog: kills a hung run */
+    switch (s) {
+    case 1: scenario1(); break;
+    case 2: scenario2(); break;
+    case 3: scenario3(); break;
+    case 4: scenario4(); break;
+    default: fprintf(stderr, &quot;usage: %s 1|2|3|4\n&quot;, argv[0]); return 2;
+    }
+    return 0;
+}
+</code></pre>
+<p><strong>Tasks.</strong></p>
+<ol>
+<li>Build with <code>gcc -Wall -Wextra -std=c11 -pthread lab3.c -o lab3</code> and run <code>./lab3 1</code> to <code>./lab3 4</code>.
+Record what you see for each scenario.</li>
+<li>For scenario 1, rebuild with <code>-fsanitize=thread</code> and run again.</li>
+<li>For each scenario, name the bug, say why it is wrong on a real RTOS, and write the fix.</li>
+<li>Why does the same code often work on the bench and fail in the field?</li>
+</ol>
+<details><summary>Solution</summary>
+
+<p>Observed with the program above (scenario 1 differs from run to run, the others are repeatable):</p>
+<table>
+<thead>
+<tr>
+<th>Scenario</th>
+<th>Output</th>
+<th>Bug</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>1</td>
+<td><code>events = 1083261, expected 2000000</code></td>
+<td>Data race on a counter shared by an ISR and a task</td>
+</tr>
+<tr>
+<td>2</td>
+<td><code>KERNEL ASSERT: blocking API called from an ISR</code> and abort</td>
+<td>Task-level API called from an ISR</td>
+</tr>
+<tr>
+<td>3</td>
+<td>no output, killed by the alarm (exit status 142)</td>
+<td>Mutex held across a blocking call</td>
+</tr>
+<tr>
+<td>4</td>
+<td>no output, killed by the alarm (exit status 142)</td>
+<td>Unbounded wait; a missing producer is never detected</td>
+</tr>
+</tbody></table>
+<p><strong>Scenario 1: lost updates.</strong> <code>events++</code> is a read-modify-write, so two writers lose increments (the run lost
+about half of them; the count varies per run). ThreadSanitizer reports <code>data race</code> between <code>isr_counter</code> and
+<code>task_counter</code>. On a real MCU the same happens when an ISR and a task update one variable, and <code>volatile</code> does not
+make the increment atomic. Fix: a mutex between tasks, or for an ISR, a critical section or an atomic
+read-modify-write that your core supports. Better still, give each writer its own counter and add them when
+reading, or have the ISR post an event for the task to count. With a lock, the fixed build prints
+<code>events = 2000000, expected 2000000</code>.</p>
+<pre><code class="language-c">pthread_mutex_lock(&amp;events_lock); events++; pthread_mutex_unlock(&amp;events_lock);
+</code></pre>
+<p><strong>Scenario 2: wrong API from an ISR.</strong> <code>queue_send</code> may block, and an ISR cannot block. In FreeRTOS terms
+this is calling <code>xQueueSend</code> instead of <code>xQueueSendFromISR</code> (and <code>configASSERT</code> or a port check may catch it,
+or it may silently corrupt kernel state, see section 4.4). Fix: use the non-blocking ISR variant and handle
+the &quot;queue full&quot; return value explicitly, since an ISR cannot wait for space. The fixed build receives all 3 samples.</p>
+<pre><code class="language-c">if (queue_send_from_isr(q, i) != 0) fprintf(stderr, &quot;ISR: queue full, sample %d dropped\n&quot;, i);
+</code></pre>
+<p><strong>Scenario 3: mutex held across a blocking call.</strong> The producer locks <code>cfg_lock</code> and then waits forever for queue
+space. When the slow consumer lets the queue fill, the producer sits in <code>queue_send</code> holding the lock, and the
+consumer needs that same lock after each item, so neither can progress: a deadlock. Fix: hold the mutex only
+long enough to copy the shared data, release it, and only then block. Also give the send a finite timeout so that
+a stall is detected and handled. The fixed build processes all 20 items.</p>
+<pre><code class="language-c">pthread_mutex_lock(&amp;cfg_lock); int scale = cfg_scale; pthread_mutex_unlock(&amp;cfg_lock);
+if (queue_send(&amp;q3, i * scale, 500)) { /* report and degrade; do not wait for ever */ }
+</code></pre>
+<p><strong>Scenario 4: unbounded wait.</strong> <code>WAIT_FOREVER</code> means that if the producer stops (sensor fault, task crash), the
+consumer sleeps for ever, never reports anything, and the only symptom is the watchdog reset. The consumer
+processed 3 items and then hung. Fix: wait with a timeout derived from the expected data rate, and treat a
+timeout as a fault that is reported to the supervisor (see section 4.9). The fixed build prints
+<code>consumer: no data for 50 ms, reporting a fault</code> and <code>check-ins = 3</code>.</p>
+<pre><code class="language-c">if (queue_receive(&amp;q4, &amp;v, 50) != 0) { /* report fault, enter safe state */ }
+</code></pre>
+<p><strong>Why it works on the bench.</strong> Race windows are a few instructions wide and need a specific interleaving. The
+deadlock needs a full queue, which a fast consumer or short test never produces. The dead producer needs a
+fault that rarely occurs on a bench. All four are timing-dependent, so tests alone are weak evidence. You need
+design rules (no blocking while holding a lock, bounded waits, ISR-safe API only in ISRs), review and tools
+such as ThreadSanitizer on a host build.</p>
+<p>Verification note: the fixed variants of all four scenarios were also built with <code>-Wall -Wextra</code> and run. They
+finished normally, and ThreadSanitizer reported no warnings for them.</p>
+</details>
+
+<h3 id="lab-4-tick-and-timer-arithmetic-intermediate-30-min">Lab 4: Tick and timer arithmetic (intermediate, 30 min)</h3>
+<p><strong>Goal.</strong> Get tick-counter wrap, timeout conversion and periodic-delay drift right.</p>
+<p><strong>Starter material.</strong> First, a 32-bit tick counter with a deadline that crosses the wrap point, and ms-to-tick
+conversion at 100 Hz (10 ms per tick):</p>
+<pre><code class="language-c">#include &lt;stdint.h&gt;
+#include &lt;stdio.h&gt;
+
+typedef uint32_t tick_t;                       /* 32-bit tick counter, wraps modulo 2^32 */
+
+#define TICK_HZ 100u                           /* 10 ms per tick for this lab */
+#define MS_TO_TICKS_TRUNC(ms) ((tick_t)(((uint64_t)(ms) * TICK_HZ) / 1000u))
+#define MS_TO_TICKS_CEIL(ms)  ((tick_t)(((uint64_t)(ms) * TICK_HZ + 999u) / 1000u))
+
+static int expired_naive(tick_t now, tick_t deadline)  { return now &gt;= deadline; }
+static int expired_wrap_safe(tick_t now, tick_t deadline) { return (int32_t)(now - deadline) &gt;= 0; }
+
+int main(void)
+{
+    /* Part A: a deadline that crosses the wrap point */
+    tick_t start = 0xFFFFFFF0u, timeout = 0x20u;
+    tick_t deadline = start + timeout;         /* wraps to 0x00000010 */
+    printf(&quot;deadline = 0x%08X\n&quot;, (unsigned)deadline);
+    tick_t probes[] = { 0xFFFFFFF0u, 0xFFFFFFFFu, 0x00000000u, 0x0000000Fu, 0x00000010u, 0x00000011u };
+    for (unsigned i = 0; i &lt; sizeof probes / sizeof probes[0]; i++)
+        printf(&quot;now=0x%08X  naive=%d  wrap-safe=%d\n&quot;, (unsigned)probes[i],
+               expired_naive(probes[i], deadline), expired_wrap_safe(probes[i], deadline));
+
+    /* Part B: timeout conversion at 100 Hz */
+    unsigned ms_list[] = { 1, 5, 10, 15, 25, 100 };
+    for (unsigned i = 0; i &lt; sizeof ms_list / sizeof ms_list[0]; i++)
+        printf(&quot;%3u ms -&gt; trunc %u ticks (%u ms), ceil %u ticks (%u ms)\n&quot;, ms_list[i],
+               (unsigned)MS_TO_TICKS_TRUNC(ms_list[i]), (unsigned)MS_TO_TICKS_TRUNC(ms_list[i]) * 1000u / TICK_HZ,
+               (unsigned)MS_TO_TICKS_CEIL(ms_list[i]),  (unsigned)MS_TO_TICKS_CEIL(ms_list[i]) * 1000u / TICK_HZ);
+    return 0;
+}
+</code></pre>
+<p>Second, a task that should run every 100 ms at a 1 kHz tick. Its work takes 7, 9, 6, 12, 8, 7, 10, 6, 9 and 8 ms
+in successive cycles. The program compares &quot;work, then delay for one period&quot; (like <code>vTaskDelay</code>) with a fixed
+wake-up grid (like <code>vTaskDelayUntil</code>):</p>
+<pre><code class="language-c">#include &lt;stdint.h&gt;
+#include &lt;stdio.h&gt;
+
+/* 1 kHz tick (1 tick = 1 ms). A task wants to run every 100 ms. Its work takes the times below. */
+int main(void)
+{
+    const uint32_t period = 100;
+    const uint32_t work[10] = { 7, 9, 6, 12, 8, 7, 10, 6, 9, 8 };
+    uint32_t rel = 0;                 /* start time with delay(period) after the work */
+    uint32_t abs_start = 0;           /* start time with delay_until(&amp;last, period) */
+    uint32_t last = 0;
+    printf(&quot;cycle  relative-start  until-start  drift\n&quot;);
+    for (int i = 0; i &lt; 10; i++) {
+        abs_start = last;
+        printf(&quot;%5d  %14u  %11u  %5u\n&quot;, i, (unsigned)rel, (unsigned)abs_start, (unsigned)(rel - abs_start));
+        rel += work[i] + period;      /* work, then a relative delay of one period */
+        last += period;               /* absolute wake-up grid, as in vTaskDelayUntil */
+    }
+    return 0;
+}
+</code></pre>
+<p><strong>Tasks.</strong></p>
+<ol>
+<li>Run the first program. In which probes does <code>now &gt;= deadline</code> give a wrong answer, and why?</li>
+<li>How long until a 32-bit tick counter wraps at 1 kHz and at 100 Hz? And a 16-bit counter at 1 kHz? What is
+the longest timeout the signed-difference comparison can handle on the 32-bit counter at 1 kHz?</li>
+<li>What is wrong with converting 5 ms or 15 ms to ticks by truncation at 100 Hz? Which rounding is safe for a
+timeout, and what is the remaining uncertainty on a call that waits N ticks?</li>
+<li>Run the second program. By how much has the relative-delay task drifted after 9 cycles, and what is the
+average cycle time? What does the absolute grid do?</li>
+</ol>
+<details><summary>Solution</summary>
+
+<ol>
+<li>The deadline is <code>0x00000010</code>. The naive comparison says &quot;expired&quot; at <code>now = 0xFFFFFFF0</code> and
+<code>0xFFFFFFFF</code>, which is the moment the wait starts, so the timeout returns at once. After the wrap, at
+<code>now = 0x00000000</code> and <code>0x0000000F</code>, it says &quot;not expired&quot;, which happens to be right. The wrap-safe form
+<code>(int32_t)(now - deadline) &gt;= 0</code> is correct in all six probes (0, 0, 0, 0, 1, 1). Unsigned subtraction wraps
+modulo 2^32, so the signed result is the true distance as long as it is less than half the range.</li>
+<li>A 32-bit counter wraps after 49.71 days at 1 kHz and 497.1 days at 100 Hz. A 16-bit counter at 1 kHz wraps
+after 65.536 s. The signed-difference test works for intervals up to 2^31 − 1 ticks, which is 24.86 days at
+1 kHz. A wrap bug therefore appears only after weeks of uptime, which is why bench tests miss it. Test it by
+starting the counter just before the wrap (many RTOS ports let you initialise the tick count, but check yours).</li>
+<li>Truncation gives 0 ticks for 1 ms and 5 ms (no wait at all) and 1 tick (10 ms) for 15 ms, which is shorter than
+requested. Rounding up gives 1, 1 and 2 ticks (10, 10, 20 ms), never shorter than requested. In addition,
+a wait for N ticks started part-way through a tick period can end after between N − 1 and N tick periods, so
+to guarantee a minimum delay of N ticks, wait N + 1. Check your RTOS documentation for its exact rule.</li>
+<li>Output of the second program:</li>
+</ol>
+<pre><code>cycle  relative-start  until-start  drift
+    0               0            0      0
+    1             107          100      7
+    2             216          200     16
+    3             322          300     22
+    4             434          400     34
+    5             542          500     42
+    6             649          600     49
+    7             759          700     59
+    8             865          800     65
+    9             974          900     74
+</code></pre>
+<p>   After 9 cycles the relative-delay task started 74 ms late. The 9 cycles took 974 ms, an average of 108.2 ms
+   instead of 100 ms. The drift is the sum of the work times so far (74 ms
+   over the first 9 cycles) and it never recovers. The absolute grid starts every cycle at
+   a multiple of 100 ms whatever the work time, so there is no drift as long as each cycle&#39;s work plus any
+   pre-emption finishes within the period. If it does not, check what your RTOS returns, because some report
+   a missed wake-up.</p>
+</details>
+
+<hr>
 <h2 id="key-takeaways">Key takeaways</h2>
 <ul>
 <li>The highest-priority Ready task runs. Blocked tasks consume no CPU.</li>
@@ -299,6 +946,7 @@ watchdog only when all have reported within their deadlines.</li>
 <li>Task periods 10 ms and 50 ms with execution times 2 ms and 10 ms. Is U below the RM bound for n = 2 (≈ 0.828)?</li>
 <li>What is the difference between <code>vTaskDelay</code> and <code>vTaskDelayUntil</code>?</li>
 </ol>
+<p>For hands-on practice, work through the four labs in <em>Lab exercises</em> above.</p>
 <p><a href="../quiz/index.html?module=rtos">Take the Module 4 quiz →</a></p>
 
 <nav class="pager" aria-label="Module navigation"><a class="pager-prev" href="03-comm-protocols.html"><small>← Previous</small>Module 3: Communication Protocols</a><a class="pager-next" href="05-do178c.html"><small>Next →</small>Module 5: DO-178C</a></nav>

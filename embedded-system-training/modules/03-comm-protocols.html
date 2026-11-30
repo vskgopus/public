@@ -12,7 +12,7 @@
 <nav class="topnav" aria-label="Modules"><a href="../modules/01-embedded-c.html"><span class="nav-n">1</span>Embedded C</a><a href="../modules/02-mcu-peripherals.html"><span class="nav-n">2</span>MCU</a><a href="../modules/03-comm-protocols.html" aria-current="page"><span class="nav-n">3</span>Protocols</a><a href="../modules/04-rtos.html"><span class="nav-n">4</span>RTOS</a><a href="../modules/05-do178c.html"><span class="nav-n">5</span>DO-178C</a><a class="nav-quiz" href="../quiz/index.html">Expert quiz</a></nav>
 </div></header>
 <div class="layout has-toc">
-<nav class="toc" aria-label="On this page"><details open><summary>On this page</summary><ol><li><a href="#quick-comparison">Quick comparison</a><ol></ol></li><li><a href="#1-beginner-uart">Beginner — UART</a><ol></ol></li><li><a href="#2-intermediate-spi">Intermediate — SPI</a><ol></ol></li><li><a href="#3-intermediate-i2c">Intermediate — I2C</a><ol></ol></li><li><a href="#4-advanced-can">Advanced — CAN</a><ol></ol></li><li><a href="#5-choosing-a-protocol">Choosing a protocol</a><ol></ol></li><li><a href="#6-expert-robust-communication-and-avionics-data-buses">Expert: robust communication and avionics data buses</a><ol><li class="sub"><a href="#6-1-message-integrity-at-application-level">Message integrity at application level</a></li><li class="sub"><a href="#6-2-parsing-received-data-safely">Parsing received data safely</a></li><li class="sub"><a href="#6-3-throughput-and-drivers">Throughput and drivers</a></li><li class="sub"><a href="#6-4-can-in-depth">CAN in depth</a></li><li class="sub"><a href="#6-5-avionics-buses-you-will-meet">Avionics buses you will meet</a></li><li class="sub"><a href="#6-6-interface-control-documents-and-verification">Interface control documents and verification</a></li></ol></li><li><a href="#key-takeaways">Key takeaways</a><ol></ol></li><li><a href="#self-check">Self-check</a><ol></ol></li></ol></details></nav>
+<nav class="toc" aria-label="On this page"><details open><summary>On this page</summary><ol><li><a href="#quick-comparison">Quick comparison</a><ol></ol></li><li><a href="#1-beginner-uart">Beginner — UART</a><ol></ol></li><li><a href="#2-intermediate-spi">Intermediate — SPI</a><ol></ol></li><li><a href="#3-intermediate-i2c">Intermediate — I2C</a><ol></ol></li><li><a href="#4-advanced-can">Advanced — CAN</a><ol></ol></li><li><a href="#5-choosing-a-protocol">Choosing a protocol</a><ol></ol></li><li><a href="#6-expert-robust-communication-and-avionics-data-buses">Expert: robust communication and avionics data buses</a><ol><li class="sub"><a href="#6-1-message-integrity-at-application-level">Message integrity at application level</a></li><li class="sub"><a href="#6-2-parsing-received-data-safely">Parsing received data safely</a></li><li class="sub"><a href="#6-3-throughput-and-drivers">Throughput and drivers</a></li><li class="sub"><a href="#6-4-can-in-depth">CAN in depth</a></li><li class="sub"><a href="#6-5-avionics-buses-you-will-meet">Avionics buses you will meet</a></li><li class="sub"><a href="#6-6-interface-control-documents-and-verification">Interface control documents and verification</a></li></ol></li><li><a href="#lab-exercises">Lab exercises</a><ol><li class="sub"><a href="#lab-1-uart-baud-rate-error-worksheet-calculation-about-30-minutes">Lab 1 — UART baud-rate error worksheet (calculation, about 30 minutes)</a></li><li class="sub"><a href="#lab-2-can-bit-stuffing-frame-length-and-arbitration-calculation-about-45-minutes">Lab 2 — CAN bit stuffing, frame length and arbitration (calculation, about 45 minutes)</a></li><li class="sub"><a href="#lab-3-spi-mode-and-a-faulty-i2c-decoder-find-the-bugs-about-60-minutes">Lab 3 — SPI mode and a faulty I2C decoder (find the bugs, about 60 minutes)</a></li><li class="sub"><a href="#lab-4-arinc-429-word-encoder-and-parity-checker-find-the-bugs-about-45-minutes">Lab 4 — ARINC 429 word encoder and parity checker (find the bugs, about 45 minutes)</a></li></ol></li><li><a href="#key-takeaways">Key takeaways</a><ol></ol></li><li><a href="#self-check">Self-check</a><ol></ol></li></ol></details></nav>
 <main class="content">
 <h1>Module 3 — Communication Protocols</h1>
 <p><a href="02-mcu-peripherals.html">← Module 2</a> · <a href="../index.html">Course home</a> · <a href="04-rtos.html">Next: RTOS →</a> · <a href="../quiz/index.html?module=comm">Take the quiz</a></p>
@@ -307,6 +307,539 @@ encoding, validity rules and behaviour on loss of data. In DO-178C terms, the so
 and requirements-based tests must cover normal <em>and</em> robustness cases: invalid data, timeouts, out-of-range
 values and babbling inputs. See <a href="05-do178c.html">Module 5</a>.</p>
 <hr>
+<h2 id="lab-exercises">Lab exercises</h2>
+<p>Four hands-on labs. Each C program is self-contained and runs on a Linux host with
+<code>gcc -Wall -Wextra -std=c11</code> (the bug-hunt labs were also run with <code>-fsanitize=address,undefined</code>), so no target
+hardware is needed. Try each lab before opening its solution. Treat protocol figures in the labs as lab
+assumptions; the standard, the device datasheet or your ICD is the authority.</p>
+<h3 id="lab-1-uart-baud-rate-error-worksheet-calculation-about-30-minutes">Lab 1 — UART baud-rate error worksheet (calculation, about 30 minutes)</h3>
+<p><strong>Goal.</strong> Choose a UART divisor for several clock and baud-rate pairs, compute the actual baud rate and its error,
+and decide which pairs are safe for 8N1.</p>
+<p><strong>Starter material.</strong> A UART with 16x oversampling and a divisor register: <code>baud = fclk / (16 * divisor)</code>.
+This is a generic model. Real devices differ (fractional dividers, 8x oversampling), so check the device manual.</p>
+<pre><code class="language-c">#include &lt;stdio.h&gt;
+#include &lt;stdint.h&gt;
+#include &lt;math.h&gt;
+
+typedef struct { uint32_t fclk; uint32_t baud; } pair_t;
+
+int main(void) {
+    static const pair_t cases[] = {
+        {  8000000u,   9600u }, {  8000000u, 115200u }, { 16000000u, 115200u },
+        { 11059200u, 115200u }, { 12000000u, 115200u }, { 16000000u, 230400u },
+        { 48000000u, 921600u }, { 12000000u, 921600u },
+    };
+    const double limit_pct = 0.0;                      /* TODO: derive from the stop-bit sample point */
+    printf(&quot;per-end limit = %.2f %%\n&quot;, limit_pct);
+    printf(&quot;%10s %7s %8s %10s %8s %s\n&quot;, &quot;fclk&quot;, &quot;baud&quot;, &quot;divisor&quot;, &quot;actual&quot;, &quot;err %&quot;, &quot;verdict&quot;);
+    for (unsigned i = 0; i &lt; sizeof cases / sizeof cases[0]; i++) {
+        uint32_t f = cases[i].fclk, b = cases[i].baud;
+        uint32_t div = 0u;                                 /* TODO: divisor for 16x oversampling */
+        if (div == 0u) { printf(&quot;%10u %7u  divisor 0 (TODO)\n&quot;, f, b); continue; }
+        double actual = (double)f / (16.0 * div);
+        double err = (actual - b) / b * 100.0;
+        printf(&quot;%10u %7u %8u %10.1f %+8.2f %s\n&quot;, f, b, div, actual, err,
+               fabs(err) &lt;= limit_pct ? &quot;ok&quot; : &quot;FAIL&quot;);
+    }
+    return 0;
+}
+</code></pre>
+<p><strong>Tasks.</strong></p>
+<ol>
+<li>Fill in the divisor (round to the nearest integer) and print the actual baud rate and the error in percent.</li>
+<li>A receiver samples the stop bit about 9.5 bit times after the start edge. The sample must still fall inside
+the stop bit, so the total drift may not exceed half a bit. Derive the total mismatch limit in percent, then a
+per-end limit assuming transmitter and receiver share the error equally. Set <code>limit_pct</code>.</li>
+<li>Mark each pair <code>ok</code> or <code>FAIL</code>. Which clock would you choose for 115 200 baud, and why?</li>
+<li>Self-check question 1: how long do 100 bytes take at 9600 baud, 8N1?</li>
+</ol>
+<details><summary>Solution</summary>
+
+<p>Changes to the starter: <code>uint32_t div = (f + 8u * b) / (16u * b);</code> and
+<code>const double limit_pct = 0.5 / 9.5 * 100.0 / 2.0;</code>, plus a line printing <code>100.0 * 10.0 / 9600.0 * 1000.0</code> ms.</p>
+<p>The total limit is 0.5 / 9.5, about 5.26 %. Shared equally, each end gets about 2.63 %. Real designs keep well
+inside this because edge jitter and the sample point also consume margin, so treat 2.63 % as a ceiling, not a target.</p>
+<pre><code class="language-text">per-end limit = 2.63 %
+      fclk    baud  divisor     actual    err % verdict
+   8000000    9600       52     9615.4    +0.16 ok
+   8000000  115200        4   125000.0    +8.51 FAIL
+  16000000  115200        9   111111.1    -3.55 FAIL
+  11059200  115200        6   115200.0    +0.00 ok
+  12000000  115200        7   107142.9    -6.99 FAIL
+  16000000  230400        4   250000.0    +8.51 FAIL
+  48000000  921600        3  1000000.0    +8.51 FAIL
+  12000000  921600        1   750000.0   -18.62 FAIL
+100 bytes at 9600 baud 8N1: 104.17 ms
+</code></pre>
+<ul>
+<li>Only 8 MHz at 9600 and 11.0592 MHz at 115 200 are within the limit. 11.0592 MHz divides exactly because
+11 059 200 / (16 x 115 200) = 6, which is why that crystal is traditional for UARTs.</li>
+<li>8 MHz, 12 MHz and 16 MHz cannot hit 115 200 with a 16x divider (+8.51 %, -6.99 % and -3.55 %). A fractional
+divider or a different oversampling ratio would change that, so check what your device offers.</li>
+<li>12 MHz at 921 600 baud gives divisor 1 and -18.62 %: the divisor resolution is simply too coarse.</li>
+<li>100 bytes are 1000 bit times, so 104.17 ms at 9600 baud.</li>
+</ul>
+</details>
+
+<h3 id="lab-2-can-bit-stuffing-frame-length-and-arbitration-calculation-about-45-minutes">Lab 2 — CAN bit stuffing, frame length and arbitration (calculation, about 45 minutes)</h3>
+<p><strong>Goal.</strong> Compute the real and worst-case length of a classic CAN frame, derive a bus load, and replay arbitration.</p>
+<p><strong>Starter material.</strong> The program builds a standard (11-bit ID) data frame up to the end of the CRC field, then
+counts the fixed tail (CRC delimiter, ACK slot, ACK delimiter, 7 EOF bits) and 3 intermission bits. The CRC-15
+polynomial <code>0x4599</code> is used as commonly documented. Only the <em>length</em> matters here, but confirm the polynomial
+against the CAN specification before reusing the code.</p>
+<pre><code class="language-c">#include &lt;stdio.h&gt;
+#include &lt;stdint.h&gt;
+#include &lt;stddef.h&gt;
+
+#define MAXBITS 160
+
+static size_t put(uint8_t *b, size_t n, uint32_t v, int w) {
+    for (int i = w - 1; i &gt;= 0; i--) b[n++] = (uint8_t)((v &gt;&gt; i) &amp; 1u);
+    return n;
+}
+
+static uint16_t crc15(const uint8_t *bits, size_t n) {
+    uint16_t crc = 0;
+    for (size_t i = 0; i &lt; n; i++) {
+        uint16_t top = (uint16_t)(((crc &gt;&gt; 14) &amp; 1u) ^ bits[i]);
+        crc = (uint16_t)((crc &lt;&lt; 1) &amp; 0x7FFFu);
+        if (top) crc ^= 0x4599u;
+    }
+    return crc;
+}
+
+/* Build SOF..CRC of a standard data frame (before stuffing). */
+static size_t build(uint8_t *b, uint16_t id, const uint8_t *d, unsigned dlc) {
+    size_t n = 0;
+    n = put(b, n, 0, 1);          /* SOF */
+    n = put(b, n, id, 11);
+    n = put(b, n, 0, 1);          /* RTR */
+    n = put(b, n, 0, 1);          /* IDE */
+    n = put(b, n, 0, 1);          /* r0  */
+    n = put(b, n, dlc, 4);
+    for (unsigned i = 0; i &lt; dlc; i++) n = put(b, n, d[i], 8);
+    n = put(b, n, crc15(b, n), 15);
+    return n;
+}
+
+/* TODO: after 5 equal consecutive bits (stuff bits count too) insert one opposite bit. */
+static size_t stuff(const uint8_t *in, size_t n, uint8_t *out) {
+    for (size_t i = 0; i &lt; n; i++) out[i] = in[i];
+    return n;
+}
+
+static unsigned frame_bits(uint16_t id, const uint8_t *d, unsigned dlc, size_t *unst) {
+    uint8_t raw[MAXBITS], st[MAXBITS * 2];
+    size_t n = build(raw, id, d, dlc);
+    size_t m = stuff(raw, n, st);
+    if (unst) *unst = n;
+    return (unsigned)(m + 10u + 3u);   /* CRC delim, ACK, ACK delim, 7 EOF = 10; 3 intermission */
+}
+
+int main(void) {
+    const uint8_t d1[8] = {0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00};
+    const uint8_t d2[8] = {0x55,0xAA,0x55,0xAA,0x55,0xAA,0x55,0xAA};
+    const uint8_t d3[8] = {0x11,0x22,0x33,0x44,0x55,0x66,0x77,0x88};
+    size_t u;
+    printf(&quot;ID 0x000 data 00*8: %u bits\n&quot;, frame_bits(0x000, d1, 8, &amp;u));
+    printf(&quot;  unstuffed region %zu bits\n&quot;, u);
+    printf(&quot;ID 0x123 data 55AA..: %u bits\n&quot;, frame_bits(0x123, d2, 8, 0));
+    printf(&quot;ID 0x123 data 11..88: %u bits\n&quot;, frame_bits(0x123, d3, 8, 0));
+    printf(&quot;ID 0x123 dlc 0: %u bits\n&quot;, frame_bits(0x123, d3, 0, 0));
+    /* TODO: worst-case length from the stuffing bound, then the bus load below */
+    static const struct { const char *n; unsigned period_ms; unsigned bits; } m[] = {
+        {&quot;Engine&quot;, 1, 0}, {&quot;Brake&quot;, 2, 0}, {&quot;Body&quot;, 5, 0}, {&quot;Diag&quot;, 10, 0},
+    };
+    double load = 0;
+    for (unsigned i = 0; i &lt; 4; i++) load += m[i].bits / (500000.0 * m[i].period_ms / 1000.0);
+    printf(&quot;worst-case load at 500 kbit/s: %.2f %%\n&quot;, load * 100);
+    return 0;
+}
+</code></pre>
+<p><strong>Tasks.</strong></p>
+<ol>
+<li>Implement <code>stuff()</code>: after five consecutive bits of equal value, insert one bit of the opposite value. Stuff bits
+take part in the run count. Report the frame length for the three frames.</li>
+<li>Stuffing applies only to SOF through CRC: 34 + 8 x DLC bits for a standard frame. In the worst case one stuff bit
+is added for every four bits after the first. Compute the worst-case length for DLC 0 and DLC 8, including the
+13 tail and intermission bits.</li>
+<li>Four periodic messages (periods 1, 2, 5 and 10 ms), each 8 bytes, share a 500 kbit/s bus. Fill in the worst-case
+length and compute the worst-case bus load and the time one frame occupies the bus.</li>
+<li>Replay arbitration for the IDs <code>0x2A0, 0x1FF, 0x2A8, 0x123, 0x1F7</code>. At which bit does each node drop out, and
+who wins?</li>
+</ol>
+<details><summary>Solution</summary>
+
+<pre><code class="language-c">/* Stuff: after 5 equal consecutive bits (stuff bits count too) insert the opposite. */
+static size_t stuff(const uint8_t *in, size_t n, uint8_t *out) {
+    size_t m = 0; int run = 0; uint8_t last = 2;
+    for (size_t i = 0; i &lt; n; i++) {
+        out[m++] = in[i];
+        run = (in[i] == last) ? run + 1 : 1;
+        last = in[i];
+        if (run == 5) { out[m++] = (uint8_t)!in[i]; last = (uint8_t)!in[i]; run = 1; }
+    }
+    return m;
+}
+</code></pre>
+<p>Arbitration replay (add after the load calculation):</p>
+<pre><code class="language-c">    const uint16_t ids[] = {0x2A0, 0x1FF, 0x2A8, 0x123, 0x1F7};
+    unsigned alive = (1u &lt;&lt; 5) - 1u;
+    for (int bit = 10; bit &gt;= 0; bit--) {
+        unsigned bus = 1;
+        for (unsigned i = 0; i &lt; 5; i++) if ((alive &gt;&gt; i &amp; 1u) &amp;&amp; !((ids[i] &gt;&gt; bit) &amp; 1u)) bus = 0;
+        for (unsigned i = 0; i &lt; 5; i++)
+            if ((alive &gt;&gt; i &amp; 1u) &amp;&amp; (unsigned)((ids[i] &gt;&gt; bit) &amp; 1u) != bus) {
+                alive &amp;= ~(1u &lt;&lt; i);
+                printf(&quot;bit %2d: bus=%u, 0x%03X loses\n&quot;, bit, bus, ids[i]);
+            }
+    }
+    for (unsigned i = 0; i &lt; 5; i++) if (alive &gt;&gt; i &amp; 1u) printf(&quot;winner 0x%03X\n&quot;, ids[i]);
+</code></pre>
+<p>Output of the finished program:</p>
+<pre><code class="language-text">ID 0x000 data 00*8: 127 bits
+  unstuffed region 98 bits
+ID 0x123 data 55AA..: 112 bits
+ID 0x123 data 11..88: 112 bits
+ID 0x123 dlc 0: 48 bits
+dlc 0: nominal 47, worst-case 55 bits
+dlc 8: nominal 111, worst-case 135 bits
+worst-case load at 500 kbit/s: 48.60 %
+one 135-bit frame at 500 kbit/s: 270 us
+bit  9: bus=0, 0x2A0 loses
+bit  9: bus=0, 0x2A8 loses
+bit  7: bus=0, 0x1FF loses
+bit  7: bus=0, 0x1F7 loses
+winner 0x123
+</code></pre>
+<ul>
+<li>Stuffing adds only 1 bit for these two data patterns (112 bits against 111 nominal) and 16 bits for the
+all-zero frame (127 bits), because long runs of equal bits are what trigger it. Do not use a typical length for
+timing analysis.</li>
+<li>The worst-case formula gives 135 bits for DLC 8 and 55 bits for DLC 0. It is an upper bound for analysis. This
+program did not search for a data pattern that reaches it, so do not assume the bound is attained.</li>
+<li>With 135 bits per frame, the load is 48.60 % and one frame occupies the bus for 270 us. A low-priority
+message can be blocked for that long by a frame already in transmission, before higher-priority traffic is
+added. See section 6.4.</li>
+<li>Arbitration: <code>0x2A0</code> and <code>0x2A8</code> drop out at bit 9, <code>0x1FF</code> and <code>0x1F7</code> at bit 7, and <code>0x123</code> wins as the
+lowest ID. Each loser sent a recessive 1 at the bit where another node sent a dominant 0.</li>
+</ul>
+</details>
+
+<h3 id="lab-3-spi-mode-and-a-faulty-i2c-decoder-find-the-bugs-about-60-minutes">Lab 3 — SPI mode and a faulty I2C decoder (find the bugs, about 60 minutes)</h3>
+<p><strong>Goal.</strong> Map SPI timing descriptions to a mode, then find and fix the bugs in a host-side I2C decoder that
+misreads a captured transaction.</p>
+<p><strong>Part A: SPI mode.</strong> Give the mode (0 to 3) for each description, using the table in section 2.</p>
+<table>
+<thead>
+<tr>
+<th>Device</th>
+<th>Clock idles</th>
+<th>Data is sampled on</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>A</td>
+<td>low</td>
+<td>rising edge</td>
+</tr>
+<tr>
+<td>B</td>
+<td>high</td>
+<td>rising edge</td>
+</tr>
+<tr>
+<td>C</td>
+<td>high</td>
+<td>falling edge</td>
+</tr>
+<tr>
+<td>D</td>
+<td>low</td>
+<td>falling edge</td>
+</tr>
+</tbody></table>
+<p><strong>Part B starter material.</strong> The trace is one <code>(SDA, SCL)</code> pair per sample. It holds a write of register <code>0x0F</code> to
+the device at 7-bit address <code>0x48</code>, a repeated START, then a read of two bytes, the second one NACKed, and a STOP.
+The expected decode is two START lines (one repeated), addresses <code>0x48</code> write then read, ACK/NACK as sent, and a
+STOP.</p>
+<pre><code class="language-c">#include &lt;stdio.h&gt;
+#include &lt;stdint.h&gt;
+#include &lt;stddef.h&gt;
+
+typedef struct { uint8_t sda, scl; } sample_t;
+
+static sample_t trace[512];
+static size_t ntrace;
+
+static void emit(int sda, int scl) { trace[ntrace].sda = (uint8_t)sda; trace[ntrace].scl = (uint8_t)scl; ntrace++; }
+static void start(void) { emit(1,1); emit(0,1); emit(0,0); }
+static void rstart(void) { emit(1,0); emit(1,1); emit(0,1); emit(0,0); }
+static void stop(void) { emit(0,0); emit(0,1); emit(1,1); }
+static void bit(int b) { emit(b,0); emit(b,1); emit(b,0); }
+static void byte_out(uint8_t v, int ack) {
+    for (int i = 7; i &gt;= 0; i--) bit((v &gt;&gt; i) &amp; 1);
+    bit(ack ? 0 : 1);              /* ACK = SDA low */
+}
+
+/* Scenario: write reg 0x0F to device 0x48, repeated START, read 2 bytes. */
+static void build_trace(void) {
+    start();  byte_out(0x48 &lt;&lt; 1 | 0, 1); byte_out(0x0F, 1);
+    rstart(); byte_out(0x48 &lt;&lt; 1 | 1, 1); byte_out(0xA5, 1); byte_out(0x3C, 0);
+    stop();
+}
+
+typedef struct { uint8_t byte; int acked; } rx_t;
+
+static void decode(void) {
+    int in_frame = 0, nbits = 0, first = 1;
+    uint8_t shift = 0, prev_sda = 1, prev_scl = 1;
+    for (size_t i = 0; i &lt; ntrace; i++) {
+        uint8_t sda = trace[i].sda, scl = trace[i].scl;
+        if (prev_sda == 1 &amp;&amp; sda == 0) {                 /* &quot;START&quot; */
+            in_frame = 1; nbits = 0; first = 1; printf(&quot;START\n&quot;);
+        } else if (in_frame &amp;&amp; prev_scl == 1 &amp;&amp; scl == 0) { /* sample on SCL falling */
+            if (nbits &lt; 8) { shift = (uint8_t)(shift &lt;&lt; 1 | sda); nbits++; }
+            else {
+                printf(&quot;  byte 0x%02X %s\n&quot;, shift, sda ? &quot;ACK&quot; : &quot;NACK&quot;);
+                if (first) { printf(&quot;  addr 0x%02X, %s\n&quot;, shift, (shift &amp; 0x80) ? &quot;read&quot; : &quot;write&quot;); first = 0; }
+                nbits = 0; shift = 0;
+            }
+        }
+        prev_sda = sda; prev_scl = scl;
+    }
+    printf(&quot;end of trace\n&quot;);
+}
+
+int main(void) { build_trace(); printf(&quot;%zu samples\n&quot;, ntrace); decode(); return 0; }
+</code></pre>
+<p><strong>Tasks.</strong></p>
+<ol>
+<li>Work out the SPI modes for A to D. Does the same device description say anything about when data is <em>shifted</em>?</li>
+<li>Build and run the decoder. Compare its output with the expected decode.</li>
+<li>List every bug (there are five), say why it is wrong, and fix it.</li>
+</ol>
+<details><summary>Solution</summary>
+
+<p><strong>Part A.</strong> A is mode 0, B is mode 3, C is mode 2 and D is mode 1. Idle level gives CPOL (low = 0). CPHA is 0 when
+the sampling edge is the first (leading) edge after idle and 1 when it is the second. A rising sample edge
+with idle low is leading, so CPHA = 0. With idle high the rising edge is the trailing edge, so CPHA = 1. Output of
+a host-side table generator:</p>
+<pre><code class="language-text">mode cpol cpha idle  sample-edge  shift-edge
+   0    0    0   low  rising       falling
+   1    0    1   low  falling      rising
+   2    1    0  high  falling      rising
+   3    1    1  high  rising       falling
+</code></pre>
+<p>Data is shifted on the opposite edge from the one used for sampling. In mode 0 the first bit must already be valid
+before the first sampling edge, so the chip select edge or an earlier clock edge has to set it up. Check the
+datasheet timing diagram.</p>
+<p><strong>Part B.</strong> The buggy decoder printed <code>START</code> repeatedly and decoded nothing useful:</p>
+<pre><code class="language-text">145 samples
+START
+START
+START
+  byte 0x00 NACK
+  addr 0x00, write
+START
+START
+START
+START
+START
+START
+START
+START
+START
+START
+START
+end of trace
+</code></pre>
+<table>
+<thead>
+<tr>
+<th>#</th>
+<th>Bug</th>
+<th>Why it is wrong</th>
+<th>Fix</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>1</td>
+<td>START is any falling SDA</td>
+<td>SDA changes while SCL is low for every data bit that goes 1 to 0. START is SDA falling while SCL is high.</td>
+<td>Require <code>prev_scl == 1 &amp;&amp; scl == 1</code></td>
+</tr>
+<tr>
+<td>2</td>
+<td>Bits sampled on SCL falling</td>
+<td>Data is stable while SCL is high and may change while it is low. The falling edge is where the transmitter changes SDA.</td>
+<td>Sample on SCL rising: <code>prev_scl == 0 &amp;&amp; scl == 1</code></td>
+</tr>
+<tr>
+<td>3</td>
+<td>ACK polarity inverted</td>
+<td>ACK is SDA low and NACK is SDA high.</td>
+<td><code>sda ? &quot;NACK&quot; : &quot;ACK&quot;</code></td>
+</tr>
+<tr>
+<td>4</td>
+<td>Address and R/W taken from the whole byte</td>
+<td>The 7-bit address is <code>byte &gt;&gt; 1</code> and R/W is bit 0, not bit 7.</td>
+<td><code>shift &gt;&gt; 1</code> and <code>shift &amp; 1u</code></td>
+</tr>
+<tr>
+<td>5</td>
+<td>No STOP detection</td>
+<td>A STOP is SDA rising while SCL is high. Without it the decoder stays in the frame and cannot tell the end of a transfer.</td>
+<td>Add the branch and clear <code>in_frame</code></td>
+</tr>
+</tbody></table>
+<p>The repeated START also has to reset the bit counter, shift register and <code>first</code> flag. The fixed <code>decode()</code>:</p>
+<pre><code class="language-c">static void decode(void) {
+    int in_frame = 0, nbits = 0, first = 1;
+    uint8_t shift = 0, prev_sda = 1, prev_scl = 1;
+    for (size_t i = 0; i &lt; ntrace; i++) {
+        uint8_t sda = trace[i].sda, scl = trace[i].scl;
+        if (prev_scl == 1 &amp;&amp; scl == 1 &amp;&amp; prev_sda == 1 &amp;&amp; sda == 0) {        /* START or repeated START */
+            in_frame = 1; nbits = 0; shift = 0; first = 1; printf(&quot;START\n&quot;);
+        } else if (prev_scl == 1 &amp;&amp; scl == 1 &amp;&amp; prev_sda == 0 &amp;&amp; sda == 1) { /* STOP */
+            if (in_frame) printf(&quot;STOP\n&quot;);
+            in_frame = 0;
+        } else if (in_frame &amp;&amp; prev_scl == 0 &amp;&amp; scl == 1) {                  /* sample on SCL rising */
+            if (nbits &lt; 8) { shift = (uint8_t)(shift &lt;&lt; 1 | sda); nbits++; }
+            else {
+                printf(&quot;  byte 0x%02X %s\n&quot;, shift, sda ? &quot;NACK&quot; : &quot;ACK&quot;);
+                if (first) { printf(&quot;  addr 0x%02X, %s\n&quot;, shift &gt;&gt; 1, (shift &amp; 1u) ? &quot;read&quot; : &quot;write&quot;); first = 0; }
+                nbits = 0; shift = 0;
+            }
+        }
+        prev_sda = sda; prev_scl = scl;
+    }
+    printf(&quot;end of trace\n&quot;);
+}
+</code></pre>
+<pre><code class="language-text">145 samples
+START
+  byte 0x90 ACK
+  addr 0x48, write
+  byte 0x0F ACK
+START
+  byte 0x91 ACK
+  addr 0x48, read
+  byte 0xA5 ACK
+  byte 0x3C NACK
+STOP
+end of trace
+</code></pre>
+</details>
+
+<h3 id="lab-4-arinc-429-word-encoder-and-parity-checker-find-the-bugs-about-45-minutes">Lab 4 — ARINC 429 word encoder and parity checker (find the bugs, about 45 minutes)</h3>
+<p><strong>Goal.</strong> Find the bugs in a host-side 32-bit word encoder and use a parity checker on received words.</p>
+<p><strong>Starter material.</strong> The lab uses this layout (the module text gives the label in bits 1 to 8 and odd parity in
+bit 32; the other field positions are assumed here as commonly summarised, so confirm them in the standard or your
+ICD): label bits 1-8, SDI bits 9-10, data bits 11-29, SSM bits 30-31, odd parity bit 32. Bit <em>n</em> is stored in bit
+<em>n</em> - 1 of a <code>uint32_t</code>. The lab ignores the order in which label bits are transmitted on the wire, which the
+standard defines separately.</p>
+<pre><code class="language-c">#include &lt;stdio.h&gt;
+#include &lt;stdint.h&gt;
+
+/* Lab layout (check the real standard / your ICD before reuse):
+   bits 1-8 label, 9-10 SDI, 11-29 data, 30-31 SSM, 32 odd parity.
+   Bit n of the word is stored in bit (n-1) of the uint32_t. */
+
+static uint32_t encode(uint8_t label, uint8_t sdi, uint32_t data, uint8_t ssm) {
+    uint32_t w = label;
+    w |= (uint32_t)sdi &lt;&lt; 9;
+    w |= (data &amp; 0x7FFFFu) &lt;&lt; 11;
+    w |= (uint32_t)ssm &lt;&lt; 30;
+    int ones = 0;
+    for (int i = 0; i &lt; 31; i++) ones += (w &gt;&gt; i) &amp; 1u;
+    if (ones % 2 == 1) w |= 1u &lt;&lt; 31;          /* parity */
+    return w;
+}
+
+static int parity_ok(uint32_t w) {
+    int ones = 0;
+    for (int i = 0; i &lt; 32; i++) ones += (w &gt;&gt; i) &amp; 1u;
+    return ones % 2 == 1;
+}
+
+int main(void) {
+    struct { uint8_t label, sdi; uint32_t data; uint8_t ssm; } t[] = {
+        { 0310u, 0u, 0x00001u, 3u },
+        { 0203u, 1u, 0x12345u, 0u },
+        { 0377u, 3u, 0x7FFFFu, 3u },
+    };
+    for (unsigned i = 0; i &lt; 3; i++) {
+        uint32_t w = encode(t[i].label, t[i].sdi, t[i].data, t[i].ssm);
+        printf(&quot;label %03o -&gt; 0x%08X parity %s\n&quot;, t[i].label, w, parity_ok(w) ? &quot;ok&quot; : &quot;BAD&quot;);
+    }
+    static const uint32_t rx[] = { 0xE00004C8u, 0xE00004C9u, 0x048D1583u, 0x048D1582u };
+    for (unsigned i = 0; i &lt; 4; i++)
+        printf(&quot;rx 0x%08X label %03o parity %s\n&quot;, rx[i], (unsigned)(rx[i] &amp; 0xFFu), parity_ok(rx[i]) ? &quot;ok&quot; : &quot;BAD&quot;);
+    printf(&quot;encode(label 0310, sdi 5, data 0, ssm 0) = 0x%08X\n&quot;, encode(0310u, 5u, 0u, 0u));
+    return 0;
+}
+</code></pre>
+<p><strong>Tasks.</strong></p>
+<ol>
+<li>Run the program. Which encoded words fail the program&#39;s own parity check?</li>
+<li>Which received words fail parity, and what are their labels?</li>
+<li>Find and fix the four bugs. Cross-check your fixed encoder against an independent script of your own.</li>
+</ol>
+<details><summary>Solution</summary>
+
+<p>The buggy program output:</p>
+<pre><code class="language-text">label 310 -&gt; 0xC00008C8 parity BAD
+label 203 -&gt; 0x891A2A83 parity BAD
+label 377 -&gt; 0xFFFFFEFF parity ok
+rx 0xE00004C8 label 310 parity ok
+rx 0xE00004C9 label 311 parity BAD
+rx 0x048D1583 label 203 parity ok
+rx 0x048D1582 label 202 parity BAD
+encode(label 0310, sdi 5, data 0, ssm 0) = 0x80000AC8
+</code></pre>
+<p>The label <code>377</code> word passed only by coincidence. Bugs:</p>
+<ol>
+<li><strong>Off-by-one field positions.</strong> SDI, data and SSM were shifted by 9, 11 and 30, which are the 1-based bit
+numbers. With bit <em>n</em> stored in bit <em>n</em> - 1 the shifts are 8, 10 and 29.</li>
+<li><strong>Parity polarity.</strong> The code sets the parity bit when the count of ones is odd, which makes the total <em>even</em>.
+Odd parity sets the bit when the other 31 bits hold an even number of ones.</li>
+<li><strong>No range checks.</strong> <code>sdi = 5</code> overflowed into the data field (<code>0x80000AC8</code> in the output). The encoder should
+reject <code>sdi &gt; 3</code>, <code>ssm &gt; 3</code> and <code>data</code> wider than 19 bits rather than masking silently.</li>
+<li><strong>No error reporting.</strong> A void-style interface cannot tell the caller that an input was rejected.
+The fix returns a status and writes the word through a pointer.</li>
+</ol>
+<pre><code class="language-c">/* Returns 0 on success, -1 if a field is out of range. */
+static int encode(uint8_t label, uint8_t sdi, uint32_t data, uint8_t ssm, uint32_t *out) {
+    if (sdi &gt; 3u || ssm &gt; 3u || data &gt; 0x7FFFFu) return -1;
+    uint32_t w = label;                         /* bits 1-8  -&gt; 0..7   */
+    w |= (uint32_t)sdi &lt;&lt; 8;                    /* bits 9-10 -&gt; 8..9   */
+    w |= data &lt;&lt; 10;                            /* bits 11-29 -&gt; 10..28 */
+    w |= (uint32_t)ssm &lt;&lt; 29;                   /* bits 30-31 -&gt; 29..30 */
+    int ones = 0;
+    for (int i = 0; i &lt; 31; i++) ones += (w &gt;&gt; i) &amp; 1u;
+    if (ones % 2 == 0) w |= 1u &lt;&lt; 31;           /* make the total odd */
+    *out = w;
+    return 0;
+}
+</code></pre>
+<p>Fixed output, with expected words computed independently by a Python script:</p>
+<pre><code class="language-text">label 310 -&gt; 0xE00004C8 parity ok
+label 203 -&gt; 0x048D1583 parity ok
+label 377 -&gt; 0x7FFFFFFF parity ok
+rx 0xE00004C8 label 310 parity ok
+rx 0xE00004C9 label 311 parity BAD
+rx 0x048D1583 label 203 parity ok
+rx 0x048D1582 label 202 parity BAD
+sdi 5: rejected
+</code></pre>
+<p>Received words: <code>0xE00004C9</code> (label <code>311</code>) and <code>0x048D1582</code> (label <code>202</code>) fail parity, so they have an odd number of bit
+errors. Parity detects any single-bit error but cannot detect an even number of flipped bits, which is why section
+6.1 adds CRCs, counters and timeouts at application level.</p>
+</details>
+
+<hr>
 <h2 id="key-takeaways">Key takeaways</h2>
 <ul>
 <li>UART: agree on the baud rate, cross TX/RX, 8N1 = 10 bits per byte.</li>
@@ -320,6 +853,7 @@ values and babbling inputs. See <a href="05-do178c.html">Module 5</a>.</p>
 <li>A sensor&#39;s datasheet says its address is <code>0x90</code>/<code>0x91</code>. What is the 7-bit address?</li>
 <li>Two CAN nodes start sending IDs <code>0x100</code> and <code>0x0FF</code> at the same time. Which one wins?</li>
 </ol>
+<p>For practice, work through the <a href="#lab-exercises">Lab exercises</a> above.</p>
 <p><a href="../quiz/index.html?module=comm">Take the Module 3 quiz →</a></p>
 
 <nav class="pager" aria-label="Module navigation"><a class="pager-prev" href="02-mcu-peripherals.html"><small>← Previous</small>Module 2: MCU &amp; Peripherals</a><a class="pager-next" href="04-rtos.html"><small>Next →</small>Module 4: RTOS Fundamentals</a></nav>

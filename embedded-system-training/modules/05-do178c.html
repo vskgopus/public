@@ -12,7 +12,7 @@
 <nav class="topnav" aria-label="Modules"><a href="../modules/01-embedded-c.html"><span class="nav-n">1</span>Embedded C</a><a href="../modules/02-mcu-peripherals.html"><span class="nav-n">2</span>MCU</a><a href="../modules/03-comm-protocols.html"><span class="nav-n">3</span>Protocols</a><a href="../modules/04-rtos.html"><span class="nav-n">4</span>RTOS</a><a href="../modules/05-do178c.html" aria-current="page"><span class="nav-n">5</span>DO-178C</a><a class="nav-quiz" href="../quiz/index.html">Expert quiz</a></nav>
 </div></header>
 <div class="layout has-toc">
-<nav class="toc" aria-label="On this page"><details open><summary>On this page</summary><ol><li><a href="#1-beginner-what-do-178c-is">Beginner — what DO-178C is</a><ol><li class="sub"><a href="#1-1-purpose">Purpose</a></li><li class="sub"><a href="#1-2-where-it-fits">Where it fits</a></li><li class="sub"><a href="#1-3-software-levels">Software levels</a></li></ol></li><li><a href="#2-intermediate-processes-plans-and-data">Intermediate — processes, plans and data</a><ol><li class="sub"><a href="#2-1-life-cycle-processes">Life-cycle processes</a></li><li class="sub"><a href="#2-2-the-five-plans-and-three-standards">The five plans and three standards</a></li><li class="sub"><a href="#2-3-development-outputs">Development outputs</a></li><li class="sub"><a href="#2-4-other-key-life-cycle-data">Other key life-cycle data</a></li><li class="sub"><a href="#2-5-working-with-the-authority">Working with the authority</a></li></ol></li><li><a href="#3-advanced-verification">Advanced — verification</a><ol><li class="sub"><a href="#3-1-reviews-and-analyses">Reviews and analyses</a></li><li class="sub"><a href="#3-2-requirements-based-testing">Requirements-based testing</a></li><li class="sub"><a href="#3-3-structural-coverage-analysis">Structural coverage analysis</a></li><li class="sub"><a href="#3-4-mc-dc-in-depth">MC/DC in depth</a></li><li class="sub"><a href="#3-5-resolving-coverage-gaps">Resolving coverage gaps</a></li><li class="sub"><a href="#3-6-traceability">Traceability</a></li></ol></li><li><a href="#4-expert-topics-that-decide-audits">Expert — topics that decide audits</a><ol><li class="sub"><a href="#4-1-level-a-source-to-object-code">Level A: source-to-object code</a></li><li class="sub"><a href="#4-2-tool-qualification-do-330">Tool qualification (DO-330)</a></li><li class="sub"><a href="#4-3-supplements">Supplements</a></li><li class="sub"><a href="#4-4-previously-developed-software-cots-and-rtos">Previously developed software, COTS and RTOS</a></li><li class="sub"><a href="#4-5-partitioning-and-multicore">Partitioning and multicore</a></li><li class="sub"><a href="#4-6-configuration-management-in-practice">Configuration management in practice</a></li><li class="sub"><a href="#4-7-common-findings-and-how-to-avoid-them">Common findings and how to avoid them</a></li></ol></li><li><a href="#how-the-other-modules-connect-to-do-178c">How the other modules connect to DO-178C</a><ol></ol></li><li><a href="#key-takeaways">Key takeaways</a><ol></ol></li><li><a href="#self-check">Self-check</a><ol></ol></li></ol></details></nav>
+<nav class="toc" aria-label="On this page"><details open><summary>On this page</summary><ol><li><a href="#1-beginner-what-do-178c-is">Beginner — what DO-178C is</a><ol><li class="sub"><a href="#1-1-purpose">Purpose</a></li><li class="sub"><a href="#1-2-where-it-fits">Where it fits</a></li><li class="sub"><a href="#1-3-software-levels">Software levels</a></li></ol></li><li><a href="#2-intermediate-processes-plans-and-data">Intermediate — processes, plans and data</a><ol><li class="sub"><a href="#2-1-life-cycle-processes">Life-cycle processes</a></li><li class="sub"><a href="#2-2-the-five-plans-and-three-standards">The five plans and three standards</a></li><li class="sub"><a href="#2-3-development-outputs">Development outputs</a></li><li class="sub"><a href="#2-4-other-key-life-cycle-data">Other key life-cycle data</a></li><li class="sub"><a href="#2-5-working-with-the-authority">Working with the authority</a></li></ol></li><li><a href="#3-advanced-verification">Advanced — verification</a><ol><li class="sub"><a href="#3-1-reviews-and-analyses">Reviews and analyses</a></li><li class="sub"><a href="#3-2-requirements-based-testing">Requirements-based testing</a></li><li class="sub"><a href="#3-3-structural-coverage-analysis">Structural coverage analysis</a></li><li class="sub"><a href="#3-4-mc-dc-in-depth">MC/DC in depth</a></li><li class="sub"><a href="#3-5-resolving-coverage-gaps">Resolving coverage gaps</a></li><li class="sub"><a href="#3-6-traceability">Traceability</a></li></ol></li><li><a href="#4-expert-topics-that-decide-audits">Expert — topics that decide audits</a><ol><li class="sub"><a href="#4-1-level-a-source-to-object-code">Level A: source-to-object code</a></li><li class="sub"><a href="#4-2-tool-qualification-do-330">Tool qualification (DO-330)</a></li><li class="sub"><a href="#4-3-supplements">Supplements</a></li><li class="sub"><a href="#4-4-previously-developed-software-cots-and-rtos">Previously developed software, COTS and RTOS</a></li><li class="sub"><a href="#4-5-partitioning-and-multicore">Partitioning and multicore</a></li><li class="sub"><a href="#4-6-configuration-management-in-practice">Configuration management in practice</a></li><li class="sub"><a href="#4-7-common-findings-and-how-to-avoid-them">Common findings and how to avoid them</a></li></ol></li><li><a href="#how-the-other-modules-connect-to-do-178c">How the other modules connect to DO-178C</a><ol></ol></li><li><a href="#lab-exercises">Lab exercises</a><ol><li class="sub"><a href="#lab-1-mc-dc-worksheets-calculation-45-min">Lab 1: MC/DC worksheets (calculation, 45 min)</a></li><li class="sub"><a href="#lab-2-measure-coverage-with-gcov-hands-on-60-min">Lab 2: Measure coverage with gcov (hands-on, 60 min)</a></li><li class="sub"><a href="#lab-3-find-the-traceability-gaps-find-the-gaps-40-min">Lab 3: Find the traceability gaps (find the gaps, 40 min)</a></li><li class="sub"><a href="#lab-4-tool-qualification-and-level-classification-classification-25-min">Lab 4: Tool qualification and level classification (classification, 25 min)</a></li></ol></li><li><a href="#key-takeaways">Key takeaways</a><ol></ol></li><li><a href="#self-check">Self-check</a><ol></ol></li></ol></details></nav>
 <main class="content">
 <h1>Module 5 — DO-178C: Airborne Software Certification</h1>
 <p><a href="04-rtos.html">← Module 4</a> · <a href="../index.html">Course home</a> · <a href="../quiz/index.html?module=do178c">Take the quiz</a></p>
@@ -658,6 +658,511 @@ version and options, linker files, test procedures, tool versions and parameter 
 <td>WCET and schedulability evidence, partitioning, RTOS as previously developed software, multicore</td>
 </tr>
 </tbody></table>
+<h2 id="lab-exercises">Lab exercises</h2>
+<p>Four labs, with collapsible solutions. Try each task before you open the solution. The MC/DC sets and the coverage
+figures were produced by a script and by <code>gcc</code>/<code>gcov</code> (GCC 15, <code>-O0</code>), not by hand. Your <code>gcov</code> output may differ
+slightly in layout on another version. The standards statements in the solutions are hedged as in the rest of this
+module, so confirm them against your project&#39;s plans and the standards themselves.</p>
+<h3 id="lab-1-mc-dc-worksheets-calculation-45-min">Lab 1: MC/DC worksheets (calculation, 45 min)</h3>
+<p><strong>Goal:</strong> build the truth table, find the independence pairs and a minimum test set for three decisions, then judge
+a colleague&#39;s test sets.</p>
+<p><strong>Starter material:</strong> the three decisions, with <strong>A, B, C, D</strong> in alphabetical order.</p>
+<table>
+<thead>
+<tr>
+<th>Decision</th>
+<th>Conditions</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>D1 <code>A &amp;&amp; (B || C)</code></td>
+<td>3, all independent</td>
+</tr>
+<tr>
+<td>D2 <code>(A &amp;&amp; B) || (C &amp;&amp; D)</code></td>
+<td>4, all independent</td>
+</tr>
+<tr>
+<td>D3 <code>(A &amp;&amp; B) || (!A &amp;&amp; C)</code></td>
+<td>3 conditions, but <strong>A appears twice</strong></td>
+</tr>
+</tbody></table>
+<p>Two test sets proposed for review (each test is the values of A, B, C [, D]):</p>
+<ul>
+<li>For D1: <code>TTT FFF TFT TTF</code></li>
+<li>For D2: <code>TTFF FFTT TFFF FFTF FFFT</code></li>
+</ul>
+<p><strong>Tasks:</strong></p>
+<ol>
+<li>Write the truth table for D1 and find every independence pair for each condition. Choose a minimum unique-cause
+set. How many tests is that?</li>
+<li>Do the same for D2. Compare the test count with 2ᴺ.</li>
+<li>Check both proposed sets. Do they reach decision coverage? Unique-cause MC/DC? Name the conditions that have no
+independence pair.</li>
+<li>D3 has a repeated condition. Explain why unique-cause pairs cannot be built for each <strong>occurrence</strong> of A. Show
+by hand how masking lets you show each occurrence, and find a 4-test set that does so.</li>
+</ol>
+<details><summary>Solution</summary>
+
+<p><strong>1. D1</strong> is TRUE for TFT, TTF and TTT only. A minimum unique-cause set has <strong>4 tests (N+1)</strong>. One valid set is
+<code>TFT (T)</code>, <code>TTF (T)</code>, <code>TFF (F)</code>, <code>FFT (F)</code>:</p>
+<table>
+<thead>
+<tr>
+<th>Condition</th>
+<th>Pair</th>
+<th>Why it works</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>A</td>
+<td>FFT / TFT</td>
+<td>B = F, C = T, so <code>B || C</code> is TRUE and A decides</td>
+</tr>
+<tr>
+<td>B</td>
+<td>TFF / TTF</td>
+<td>A = T, C = F, so B decides through the OR</td>
+</tr>
+<tr>
+<td>C</td>
+<td>TFF / TFT</td>
+<td>A = T, B = F, so C decides through the OR</td>
+</tr>
+</tbody></table>
+<p>The script found two minimal sets for D1. The other one uses <code>FTF / TTF</code> for A instead of <code>FFT / TFT</code>.</p>
+<p><strong>2. D2</strong> needs <strong>5 tests (N+1)</strong>, against 2⁴ = 16 for all combinations. The script found four minimal sets. One is
+<code>FTFT (F)</code>, <code>FTTF (F)</code>, <code>FTTT (T)</code>, <code>TFFT (F)</code>, <code>TTFT (T)</code>, with these pairs:</p>
+<table>
+<thead>
+<tr>
+<th>Condition</th>
+<th>Pair</th>
+<th>Held values</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>A</td>
+<td>FTFT / TTFT</td>
+<td>B = T, and the other term <code>C &amp;&amp; D</code> = F</td>
+</tr>
+<tr>
+<td>B</td>
+<td>TFFT / TTFT</td>
+<td>A = T, and the other term = F</td>
+</tr>
+<tr>
+<td>C</td>
+<td>FTFT / FTTT</td>
+<td>D = T, and the other term <code>A &amp;&amp; B</code> = F</td>
+</tr>
+<tr>
+<td>D</td>
+<td>FTTF / FTTT</td>
+<td>C = T, and the other term = F</td>
+</tr>
+</tbody></table>
+<p>The rule is the same as in worked example 2: to show a condition inside one AND term, hold its partner TRUE and
+hold the <strong>other</strong> OR term FALSE.</p>
+<p><strong>3. Reviewing the proposed sets.</strong></p>
+<ul>
+<li>D1 set <code>TTT FFF TFT TTF</code> has outcomes T, F, T, T, so it reaches <strong>decision coverage</strong>. It has <strong>no independence
+pair for any of A, B or C</strong>, so it is not MC/DC. FFF differs from every other test in more than one condition.
+Four tests is the right count, but they are the wrong four.</li>
+<li>D2 set <code>TTFF FFTT TFFF FFTF FFFT</code> has outcomes T, T, F, F, F, so it also reaches decision coverage. B, C and D
+each have a pair (TFFF / TTFF, FFFT / FFTT and FFTF / FFTT), but <strong>A has none</strong>: no test differs from another
+only in A while changing the outcome. It is five tests, N+1 in number, but not MC/DC. Number of tests alone says
+nothing.</li>
+</ul>
+<p><strong>4. D3 and masking.</strong> In D3 the first and second A are the same input, so every test changes both together. A
+unique-cause pair for the first A would need the second A to stay fixed, which is impossible. Masking MC/DC (the
+rationale is discussed in CAST-6) lets the other occurrence change if its effect is masked.</p>
+<ul>
+<li>First A: FTF (F) and TTF (T). In FTF the term <code>!A &amp;&amp; C</code> is FALSE because C = F, and in TTF it is also FALSE,
+so the second A&#39;s change cannot affect the outcome. Only the first A decides.</li>
+<li>Second A: FFT (T) and TFT (F). The term <code>A &amp;&amp; B</code> is FALSE in both because B = F, so only <code>!A &amp;&amp; C</code> changes.</li>
+<li>B is shown by TFT / TTF, and C by FFT / FTF.</li>
+<li>A 4-test set that shows all four occurrences is <code>FFT FTF TFT TTF</code> (the script found no smaller set, and this is
+the only 4-test set it found).</li>
+</ul>
+<p>Note that the repository tool <code>tools/mcdc.js</code> treats A as <strong>one</strong> variable, so it cannot analyse the occurrences
+separately. The masking analysis above was done by a separate script that treats the two As as two occurrences
+tied to one input. State the masking variant in the PSAC/SVP and make sure your coverage tool measures the same one.</p>
+</details>
+
+<h3 id="lab-2-measure-coverage-with-gcov-hands-on-60-min">Lab 2: Measure coverage with gcov (hands-on, 60 min)</h3>
+<p><strong>Goal:</strong> measure statement, decision and condition coverage by hand and with <code>gcov</code>, then explain why <code>gcov</code>&#39;s
+branch figure is not MC/DC.</p>
+<p><strong>Starter material:</strong> two files. <code>alert.c</code> is the function under test, and it is the only file instrumented.</p>
+<pre><code class="language-c">/* alert.c */
+#include &lt;stdbool.h&gt;
+
+bool alert(bool valid, int speed, int limit, bool override)
+{
+    bool raise = false;
+    if ((valid &amp;&amp; speed &gt; limit) || override) {
+        raise = true;
+    }
+    return raise;
+}
+</code></pre>
+<pre><code class="language-c">/* main.c: test driver. Run as ./lab N, where N selects a test set (limit is always 100). */
+#include &lt;stdbool.h&gt;
+#include &lt;stdio.h&gt;
+#include &lt;stdlib.h&gt;
+
+bool alert(bool valid, int speed, int limit, bool override);
+
+typedef struct { bool valid; int speed; bool override; } test_t;
+
+static const test_t set1[] = { {true, 120, false} };
+static const test_t set2[] = { {true, 120, false}, {false, 120, false} };
+static const test_t set3[] = { {true, 120, false}, {true, 80, false}, {false, 120, true} };
+static const test_t set4[] = { {true, 120, false}, {false, 120, false}, {true, 80, false}, {true, 80, true} };
+
+#define N(a) (sizeof(a) / sizeof((a)[0]))
+
+int main(int argc, char **argv)
+{
+    const test_t *s = NULL;
+    size_t n = 0;
+    int which = (argc &gt; 1) ? atoi(argv[1]) : 0;
+    switch (which) {
+    case 1: s = set1; n = N(set1); break;
+    case 2: s = set2; n = N(set2); break;
+    case 3: s = set3; n = N(set3); break;
+    case 4: s = set4; n = N(set4); break;
+    default: fprintf(stderr, &quot;usage: %s 1|2|3|4\n&quot;, argv[0]); return 1;
+    }
+    for (size_t i = 0; i &lt; n; i++) {
+        printf(&quot;test %zu: valid=%d speed=%d override=%d -&gt; %d\n&quot;, i + 1, s[i].valid, s[i].speed,
+               s[i].override, alert(s[i].valid, s[i].speed, 100, s[i].override));
+    }
+    return 0;
+}
+</code></pre>
+<p>Build and measure (from a scratch directory, deleting the <code>.gcda</code> file between runs):</p>
+<pre><code class="language-bash">gcc -Wall -Wextra -std=c11 -O0 --coverage -c alert.c
+gcc -Wall -Wextra -std=c11 -c main.c
+gcc --coverage alert.o main.o -o lab
+rm -f *.gcda; ./lab 1; gcov -b alert.c        # then repeat for 2, 3 and 4
+</code></pre>
+<p><strong>Tasks:</strong></p>
+<ol>
+<li><strong>By hand</strong>, for each of the four sets, say whether statement coverage and decision coverage are reached. Treat
+A = <code>valid</code>, B = <code>speed &gt; limit</code>, C = <code>override</code>.</li>
+<li>Run the four sets and record the <code>gcov</code> &quot;Lines executed&quot; and &quot;Taken at least once&quot; (branch) figures.</li>
+<li>Which sets reach 100 % of the <code>gcov</code> branches? Does any of them also achieve MC/DC? Check with
+<code>node tools/mcdc.js &quot;(A&amp;&amp;B)||C&quot; TTF FTF TFF TFT</code> (and the other sets).</li>
+<li>Explain why 100 % <code>gcov</code> branch coverage is not MC/DC.</li>
+</ol>
+<details><summary>Solution</summary>
+
+<p><strong>1 and 2. Results</strong> (the <code>gcov</code> figures are from a run of this exact code):</p>
+<table>
+<thead>
+<tr>
+<th>Set</th>
+<th>Tests (A B C)</th>
+<th>Statement</th>
+<th>Decision</th>
+<th><code>gcov</code> lines</th>
+<th><code>gcov</code> branches taken at least once</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>1</td>
+<td>TTF</td>
+<td>yes</td>
+<td><strong>no</strong> (always TRUE)</td>
+<td>100 % of 5</td>
+<td>33.33 % of 6</td>
+</tr>
+<tr>
+<td>2</td>
+<td>TTF, FxF</td>
+<td>yes</td>
+<td>yes</td>
+<td>100 % of 5</td>
+<td>66.67 % of 6</td>
+</tr>
+<tr>
+<td>3</td>
+<td>TTx, TFF, FxT</td>
+<td>yes</td>
+<td>yes</td>
+<td>100 % of 5</td>
+<td><strong>100 %</strong> of 6</td>
+</tr>
+<tr>
+<td>4</td>
+<td>TTF, FxF, TFF, TFT</td>
+<td>yes</td>
+<td>yes</td>
+<td>100 % of 5</td>
+<td><strong>100 %</strong> of 6</td>
+</tr>
+</tbody></table>
+<p>Here <code>x</code> means &quot;not evaluated&quot;, because of short-circuit evaluation (B is skipped when <code>valid</code> is FALSE, and C is
+skipped when <code>valid &amp;&amp; speed &gt; limit</code> is already TRUE). The &quot;5 lines&quot; are the executable lines of <code>alert.c</code>.</p>
+<p>Set 1 is the classic case: statement coverage is complete, decision coverage is not, because the <code>if</code> was never
+FALSE.</p>
+<p><strong>3. Which set is MC/DC.</strong> <code>gcov</code> reports 100 % branches for sets 3 and 4. The checker says only <strong>set 4</strong>
+(<code>TTF FTF TFF TFT</code>) is unique-cause MC/DC, with these pairs: A is FTF / TTF, B is TFF / TTF and C is TFF / TFT.
+Set 3 has the pair TFF / TTF for B only. <strong>A and C have no independence pair</strong> (and set 3 stays non-MC/DC however
+you fill in the two <code>x</code> values).</p>
+<p><strong>4. Why <code>gcov -b</code> is not MC/DC.</strong> <code>gcov</code> counts how often each <strong>edge</strong> out of each short-circuit test was taken,
+so 100 % means every condition was seen TRUE and FALSE at least once, and the decision took both outcomes. That
+is closer to condition/decision coverage. It does not look at <strong>which other conditions were held</strong> in the tests,
+so it cannot show that a condition alone changed the outcome. In set 3, A goes TRUE and FALSE, but never in a
+pair where B and C hold still. A defect that drops the <code>valid</code> condition, <code>speed &gt; limit || override</code>, passes all
+three tests of set 3 with the same results, but set 4&#39;s second test (<code>valid</code> FALSE, speed 120) would catch it.
+Also remember that <code>gcov</code> works on the compiler&#39;s control-flow graph, so optimisation level and compiler change the
+branch structure. Use a tool whose MC/DC variant and qualification status are agreed in your plans, and treat
+<code>gcov</code> as a quick check only.</p>
+</details>
+
+<h3 id="lab-3-find-the-traceability-gaps-find-the-gaps-40-min">Lab 3: Find the traceability gaps (find the gaps, 40 min)</h3>
+<p><strong>Goal:</strong> audit a small data set for the gap types that a DO-178C-style review looks for, and say what action
+each gap needs.</p>
+<p><strong>Starter material:</strong> requirements, tests and code for an overspeed alert (the values are an example).</p>
+<pre><code class="language-text">HLR-1  The software shall report OVERSPEED when valid airspeed exceeds Vmo (340 kt).
+HLR-2  The software shall report FAIL when the airspeed input is invalid.
+HLR-3  The software shall clear the overspeed report when airspeed returns below Vmo.
+
+LLR-1.1  speed_check() returns SPD_OVERSPEED when speed_kt &gt; VMO_KT.   (traces to HLR-1)
+LLR-2.1  speed_check() returns SPD_FAIL when valid is false.            (traces to HLR-2)
+
+T1  Three consecutive calls with 350 kt, valid -&gt; third returns SPD_OVERSPEED.  (traces to LLR-1.1)
+T2  One call with 350 kt, invalid -&gt; SPD_FAIL.                                  (traces to LLR-2.1)
+T3  One call with 100 kt, valid -&gt; SPD_OK.                                      (no trace)
+</code></pre>
+<pre><code class="language-c">#include &lt;stdint.h&gt;
+#include &lt;stdio.h&gt;
+
+#define VMO_KT 340u
+#define DEBOUNCE_CYCLES 3u
+
+typedef enum { SPD_OK, SPD_OVERSPEED, SPD_FAIL } spd_status_t;
+
+static uint8_t over_count;
+
+/* LLR-1.1: status is SPD_OVERSPEED when speed_kt &gt; VMO_KT.
+ * LLR-2.1: status is SPD_FAIL when valid is false.
+ * DR-1   : overspeed is reported only after DEBOUNCE_CYCLES consecutive cycles above VMO_KT. */
+spd_status_t speed_check(uint16_t speed_kt, int valid)
+{
+    if (!valid) {
+        over_count = 0;
+        return SPD_FAIL;
+    }
+    if (speed_kt &gt; VMO_KT) {
+        if (over_count &lt; DEBOUNCE_CYCLES) {
+            over_count++;
+        }
+        if (over_count &gt; DEBOUNCE_CYCLES) {   /* &quot;safety&quot; clamp */
+            over_count = DEBOUNCE_CYCLES;
+        }
+        return (over_count &gt;= DEBOUNCE_CYCLES) ? SPD_OVERSPEED : SPD_OK;
+    }
+    over_count = 0;
+    return SPD_OK;
+}
+
+int main(void)
+{
+    int fails = 0;
+    speed_check(350, 1); speed_check(350, 1);                  /* T1 */
+    fails += (speed_check(350, 1) != SPD_OVERSPEED);
+    fails += (speed_check(350, 0) != SPD_FAIL);                /* T2 */
+    fails += (speed_check(100, 1) != SPD_OK);                  /* T3 */
+    printf(&quot;failures: %d\n&quot;, fails);
+    return fails;
+}
+</code></pre>
+<p>To run it: <code>gcc -Wall -Wextra -std=c11 trace.c -o trace &amp;&amp; ./trace</code> (it prints <code>failures: 0</code>). To see line coverage,
+build with <code>gcc -std=c11 --coverage -O0 trace.c -o trace</code>, run it, then <code>gcov trace.c</code>.</p>
+<p><strong>Tasks:</strong></p>
+<ol>
+<li>List every gap. For each one, classify it as an untraced requirement, a derived requirement, dead code, a test
+without a requirement, or a requirement that disagrees with the code.</li>
+<li>For each gap, say what action a DO-178C-style process would expect, hedged as the module does.</li>
+<li>Run the coverage build. Which line does <code>gcov</code> report as not executed, and can you write a requirements-based
+test that reaches it?</li>
+</ol>
+<details><summary>Solution</summary>
+
+<p><strong>1 and 2. Gaps and actions</strong></p>
+<table>
+<thead>
+<tr>
+<th>#</th>
+<th>Finding</th>
+<th>Class</th>
+<th>Action (confirm against your plans)</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>1</td>
+<td>HLR-3 has no LLR and no test. The code does reset to SPD_OK, but nothing traces or verifies it</td>
+<td>Untraced requirement</td>
+<td>Add an LLR, trace it to the code, and add a requirements-based test. Until then the requirement is not shown to be implemented and verified</td>
+</tr>
+<tr>
+<td>2</td>
+<td>The debounce (<code>DEBOUNCE_CYCLES</code>, comment DR-1) has no parent HLR</td>
+<td>Derived requirement</td>
+<td>Record it as a derived requirement and give it to the system safety assessment process, which decides whether it affects safety. Then trace it down to the code and tests</td>
+</tr>
+<tr>
+<td>3</td>
+<td>LLR-1.1 says OVERSPEED as soon as <code>speed_kt &gt; VMO_KT</code>, but the code needs three cycles</td>
+<td>Requirement disagrees with code</td>
+<td>Correct LLR-1.1 so it includes the debounce (or remove the debounce). Re-review the trace links and re-check T1</td>
+</tr>
+<tr>
+<td>4</td>
+<td>The <code>over_count &gt; DEBOUNCE_CYCLES</code> clamp can never run: the counter is only incremented while it is below the limit</td>
+<td>Dead code</td>
+<td>Remove it, and assess whether the change needs re-verification. Do not write a test just to execute it. If it must stay, treat it as defensive code and justify it, as agreed in the plans</td>
+</tr>
+<tr>
+<td>5</td>
+<td>T3 has no requirement. It checks existing behaviour (and exercises the reset that HLR-3 would cover)</td>
+<td>Test without a requirement</td>
+<td>Trace it to a requirement (once gap 1 is closed it can trace to the new HLR-3 LLR), or remove it. Tests that only cover code do not count as requirements-based</td>
+</tr>
+</tbody></table>
+<p><strong>3. Coverage.</strong> <code>gcov</code> reports 95.00 % of 20 lines, with only the clamp body (<code>over_count = DEBOUNCE_CYCLES;</code>)
+unexecuted. No requirements-based test can reach it, because the counter never exceeds <code>DEBOUNCE_CYCLES</code>. That is
+exactly the coverage-gap cause &quot;dead code&quot; in 3.5: the right response is to remove the code, not to add a test.</p>
+<p>A related trap: a &quot;defensive&quot; check such as <code>if (speed_kt &lt; 0)</code> on a <code>uint16_t</code> makes GCC warn &quot;comparison is
+always false&quot; with <code>-Wextra</code>, and the compiler folds it away even at <code>-O0</code>, so <code>gcov</code> shows no uncovered line.
+Compiler warnings can find dead code that coverage tools miss.</p>
+</details>
+
+<h3 id="lab-4-tool-qualification-and-level-classification-classification-25-min">Lab 4: Tool qualification and level classification (classification, 25 min)</h3>
+<p><strong>Goal:</strong> use the module&#39;s own tables (1.3 and 4.2) to decide the structural coverage needed and the tool
+qualification level (TQL) for some tools and components.</p>
+<p><strong>Starter material:</strong> use only the tables in 1.3 and 4.2.</p>
+<table>
+<thead>
+<tr>
+<th>#</th>
+<th>Case</th>
+<th>Software level</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>a</td>
+<td>A tool generates C code from a model, and the code is not reviewed line by line</td>
+<td>A</td>
+</tr>
+<tr>
+<td>b</td>
+<td>A static-analysis tool whose clean report is used to replace manual code review</td>
+<td>B</td>
+</tr>
+<tr>
+<td>c</td>
+<td>A coverage-measurement tool that could only miss untested code</td>
+<td>C</td>
+</tr>
+<tr>
+<td>d</td>
+<td>A compiler, with the executable object code verified by testing</td>
+<td>A</td>
+</tr>
+<tr>
+<td>e</td>
+<td>A tool that generates C code that ships in the product</td>
+<td>D</td>
+</tr>
+</tbody></table>
+<p><strong>Tasks:</strong></p>
+<ol>
+<li>For each case, name the criterion (1, 2 or 3 in 4.2), or say that qualification is normally not sought, and give
+the TQL.</li>
+<li>For software of Levels A, B, C and D, state the structural coverage each must reach.</li>
+<li>A test lead says &quot;Level B needs MC/DC for the safety-critical modules only&quot;. Respond using the module&#39;s table.</li>
+</ol>
+<details><summary>Solution</summary>
+
+<p>A small script that encodes the 4.2 table gave these TQLs (it only looks them up, so check it against the table).</p>
+<p><strong>1. Classification</strong></p>
+<table>
+<thead>
+<tr>
+<th>#</th>
+<th>Criterion</th>
+<th>TQL</th>
+<th>Reason</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>a</td>
+<td>1</td>
+<td><strong>TQL-1</strong></td>
+<td>Its output is airborne software, so it could insert an error. Level A is the most rigorous</td>
+</tr>
+<tr>
+<td>b</td>
+<td>2</td>
+<td><strong>TQL-4</strong></td>
+<td>It automates verification <strong>and</strong> its output is used to eliminate or reduce another process (manual review)</td>
+</tr>
+<tr>
+<td>c</td>
+<td>3</td>
+<td><strong>TQL-5</strong></td>
+<td>It could only fail to detect an error, so the lowest TQL for every level</td>
+</tr>
+<tr>
+<td>d</td>
+<td>n/a</td>
+<td>n/a</td>
+<td>Compilers are normally not qualified: their output is verified through testing of the executable object code, plus the Level A analysis in 4.1</td>
+</tr>
+<tr>
+<td>e</td>
+<td>1</td>
+<td><strong>TQL-4</strong></td>
+<td>Same criterion as (a), but the table gives TQL-4 for Level D</td>
+</tr>
+</tbody></table>
+<p>The only difference between (b) and (c) is whether the tool&#39;s output is used to remove or reduce other
+verification. Confirm the table against DO-178C section 12.2 and DO-330, as the module says.</p>
+<p><strong>2. Structural coverage by level (table 1.3)</strong></p>
+<table>
+<thead>
+<tr>
+<th>Level</th>
+<th>Structural coverage</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>A</td>
+<td>MC/DC + decision + statement</td>
+</tr>
+<tr>
+<td>B</td>
+<td>Decision + statement</td>
+</tr>
+<tr>
+<td>C</td>
+<td>Statement</td>
+</tr>
+<tr>
+<td>D</td>
+<td>None</td>
+</tr>
+</tbody></table>
+<p><strong>3. The test lead.</strong> The table gives Level B <strong>decision and statement coverage</strong>, not MC/DC. Software level is
+assigned by the system safety assessment, and the coverage criteria apply to the software at that level, not to a
+subset of modules chosen by the test team. Changing the level of a
+component is a system safety assessment decision, not a test-team one.</p>
+</details>
+
 <h2 id="key-takeaways">Key takeaways</h2>
 <ul>
 <li>The safety assessment sets the software level, and the level sets the objectives, independence and coverage.</li>
@@ -672,6 +1177,7 @@ version and options, linker files, test procedures, tool versions and parameter 
 <li>Coverage analysis finds an uncovered <code>else</code> branch that no requirement asks for. What are the possible resolutions?</li>
 <li>Which tool qualification criterion applies to a tool that generates C code from a model, for Level A software?</li>
 </ol>
+<p>Practise these ideas hands-on in the <a href="#lab-exercises">Lab exercises</a> above.</p>
 <p><a href="../quiz/index.html?module=do178c">Take the Module 5 quiz →</a> · <a href="../quiz/index.html?module=mcdc">Coverage &amp; MC/DC quiz →</a></p>
 
 <nav class="pager" aria-label="Module navigation"><a class="pager-prev" href="04-rtos.html"><small>← Previous</small>Module 4: RTOS Fundamentals</a><a class="pager-next" href="../quiz/index.html"><small>Finished?</small>Take the expert quiz →</a></nav>

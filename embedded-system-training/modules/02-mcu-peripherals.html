@@ -12,7 +12,7 @@
 <nav class="topnav" aria-label="Modules"><a href="../modules/01-embedded-c.html"><span class="nav-n">1</span>Embedded C</a><a href="../modules/02-mcu-peripherals.html" aria-current="page"><span class="nav-n">2</span>MCU</a><a href="../modules/03-comm-protocols.html"><span class="nav-n">3</span>Protocols</a><a href="../modules/04-rtos.html"><span class="nav-n">4</span>RTOS</a><a href="../modules/05-do178c.html"><span class="nav-n">5</span>DO-178C</a><a class="nav-quiz" href="../quiz/index.html">Expert quiz</a></nav>
 </div></header>
 <div class="layout has-toc">
-<nav class="toc" aria-label="On this page"><details open><summary>On this page</summary><ol><li><a href="#1-beginner">Beginner</a><ol><li class="sub"><a href="#1-1-memory-mapped-i-o">Memory-mapped I/O</a></li><li class="sub"><a href="#1-2-gpio">GPIO</a></li><li class="sub"><a href="#1-3-button-debouncing">Button debouncing</a></li><li class="sub"><a href="#1-4-clock">Clock</a></li></ol></li><li><a href="#2-intermediate">Intermediate</a><ol><li class="sub"><a href="#2-1-interrupts">Interrupts</a></li><li class="sub"><a href="#2-2-polling-vs-interrupt-vs-dma">Polling vs interrupt vs DMA</a></li><li class="sub"><a href="#2-3-timers">Timers</a></li><li class="sub"><a href="#2-4-pwm">PWM</a></li><li class="sub"><a href="#2-5-adc">ADC</a></li></ol></li><li><a href="#3-advanced">Advanced</a><ol><li class="sub"><a href="#3-1-watchdog-timer">Watchdog timer</a></li><li class="sub"><a href="#3-2-brown-out-and-reset-sources">Brown-out and reset sources</a></li><li class="sub"><a href="#3-3-critical-sections-and-atomicity">Critical sections and atomicity</a></li><li class="sub"><a href="#3-4-low-power-modes">Low-power modes</a></li><li class="sub"><a href="#3-5-cortex-m-interrupt-features">Cortex-M interrupt features</a></li></ol></li><li><a href="#4-expert-the-hardware-software-interface-in-high-integrity-systems">Expert: the hardware/software interface in high-integrity systems</a><ol><li class="sub"><a href="#4-1-caches-and-dma-coherency">Caches and DMA coherency</a></li><li class="sub"><a href="#4-2-memory-barriers-on-arm-cortex-m">Memory barriers on Arm Cortex-M</a></li><li class="sub"><a href="#4-3-races-on-peripheral-registers">Races on peripheral registers</a></li><li class="sub"><a href="#4-4-memory-protection-unit-mpu">Memory protection unit (MPU)</a></li><li class="sub"><a href="#4-5-timing-determinism-and-wcet">Timing determinism and WCET</a></li><li class="sub"><a href="#4-6-silicon-errata-and-documentation-discipline">Silicon errata and documentation discipline</a></li><li class="sub"><a href="#4-7-built-in-test-bit-and-fault-detection">Built-in test (BIT) and fault detection</a></li><li class="sub"><a href="#4-8-start-up-and-reset-behaviour">Start-up and reset behaviour</a></li></ol></li><li><a href="#key-takeaways">Key takeaways</a><ol></ol></li><li><a href="#self-check">Self-check</a><ol></ol></li></ol></details></nav>
+<nav class="toc" aria-label="On this page"><details open><summary>On this page</summary><ol><li><a href="#1-beginner">Beginner</a><ol><li class="sub"><a href="#1-1-memory-mapped-i-o">Memory-mapped I/O</a></li><li class="sub"><a href="#1-2-gpio">GPIO</a></li><li class="sub"><a href="#1-3-button-debouncing">Button debouncing</a></li><li class="sub"><a href="#1-4-clock">Clock</a></li></ol></li><li><a href="#2-intermediate">Intermediate</a><ol><li class="sub"><a href="#2-1-interrupts">Interrupts</a></li><li class="sub"><a href="#2-2-polling-vs-interrupt-vs-dma">Polling vs interrupt vs DMA</a></li><li class="sub"><a href="#2-3-timers">Timers</a></li><li class="sub"><a href="#2-4-pwm">PWM</a></li><li class="sub"><a href="#2-5-adc">ADC</a></li></ol></li><li><a href="#3-advanced">Advanced</a><ol><li class="sub"><a href="#3-1-watchdog-timer">Watchdog timer</a></li><li class="sub"><a href="#3-2-brown-out-and-reset-sources">Brown-out and reset sources</a></li><li class="sub"><a href="#3-3-critical-sections-and-atomicity">Critical sections and atomicity</a></li><li class="sub"><a href="#3-4-low-power-modes">Low-power modes</a></li><li class="sub"><a href="#3-5-cortex-m-interrupt-features">Cortex-M interrupt features</a></li></ol></li><li><a href="#4-expert-the-hardware-software-interface-in-high-integrity-systems">Expert: the hardware/software interface in high-integrity systems</a><ol><li class="sub"><a href="#4-1-caches-and-dma-coherency">Caches and DMA coherency</a></li><li class="sub"><a href="#4-2-memory-barriers-on-arm-cortex-m">Memory barriers on Arm Cortex-M</a></li><li class="sub"><a href="#4-3-races-on-peripheral-registers">Races on peripheral registers</a></li><li class="sub"><a href="#4-4-memory-protection-unit-mpu">Memory protection unit (MPU)</a></li><li class="sub"><a href="#4-5-timing-determinism-and-wcet">Timing determinism and WCET</a></li><li class="sub"><a href="#4-6-silicon-errata-and-documentation-discipline">Silicon errata and documentation discipline</a></li><li class="sub"><a href="#4-7-built-in-test-bit-and-fault-detection">Built-in test (BIT) and fault detection</a></li><li class="sub"><a href="#4-8-start-up-and-reset-behaviour">Start-up and reset behaviour</a></li></ol></li><li><a href="#lab-exercises">Lab exercises</a><ol><li class="sub"><a href="#lab-1-timer-and-pwm-worksheet-intermediate-30-minutes">Lab 1: Timer and PWM worksheet (intermediate, 30 minutes)</a></li><li class="sub"><a href="#lab-2-adc-worksheet-intermediate-40-minutes">Lab 2: ADC worksheet (intermediate, 40 minutes)</a></li><li class="sub"><a href="#lab-3-find-the-bugs-in-an-interrupt-driven-driver-advanced-45-minutes">Lab 3: Find the bugs in an interrupt-driven driver (advanced, 45 minutes)</a></li><li class="sub"><a href="#lab-4-ring-buffer-with-a-host-side-test-harness-intermediate-35-minutes">Lab 4: Ring buffer with a host-side test harness (intermediate, 35 minutes)</a></li></ol></li><li><a href="#key-takeaways">Key takeaways</a><ol></ol></li><li><a href="#self-check">Self-check</a><ol></ol></li></ol></details></nav>
 <main class="content">
 <h1>Module 2 — MCU &amp; Peripherals</h1>
 <p><a href="01-embedded-c.html">← Module 1</a> · <a href="../index.html">Course home</a> · <a href="03-comm-protocols.html">Next: Communication Protocols →</a> · <a href="../quiz/index.html?module=mcu">Take the quiz</a></p>
@@ -289,6 +289,492 @@ requirement, not an afterthought.</li>
 interrupted update must be specified and verified.</li>
 </ul>
 <hr>
+<h2 id="lab-exercises">Lab exercises</h2>
+<p>Four hands-on labs. Each solution is collapsed, so try the task first. The C labs run on a Linux host with
+<code>gcc -Wall -Wextra -std=c11</code> and simulate the hardware in plain C. All register, bit and timer names are <strong>generic
+examples</strong> in the STM32/Cortex-M style, so check the reference manual of your own part. The numbers in the solutions
+were produced by running the code shown.</p>
+<h3 id="lab-1-timer-and-pwm-worksheet-intermediate-30-minutes">Lab 1: Timer and PWM worksheet (intermediate, 30 minutes)</h3>
+<p><strong>Goal:</strong> choose prescaler and auto-reload values for a target frequency and duty cycle, and quantify the error
+instead of trusting the first answer that looks right.</p>
+<p><strong>Starter material:</strong> a 16-bit timer (PSC and ARR each 0 to 65535) with a 48 MHz timer clock and the generic formulas
+<code>f = f_clk / ((PSC+1) × (ARR+1))</code> and <code>duty = CCR / (ARR+1)</code>.</p>
+<p><strong>Tasks:</strong></p>
+<ol>
+<li>Find PSC and ARR for a 20 kHz PWM with at least 1000 duty steps, and the CCR for 30 % duty.</li>
+<li>A hobby servo needs a 50 Hz frame and a 1.5 ms pulse. Find PSC and ARR, and the CCR for the pulse. Then find a
+second solution with a 1 µs tick and compare the resolutions.</li>
+<li>Find the best 16-bit settings for 44.1 kHz and for 12.345 kHz and report the error in ppm. Is an exact solution possible?</li>
+<li>Find PSC and ARR for a 1 Hz update event.</li>
+<li>Write the search as a small C program rather than iterating by hand.</li>
+</ol>
+<details><summary>Solution</summary>
+
+<p>The search tries every PSC, derives the nearest ARR, keeps it if it fits in 16 bits and gives at least the
+requested number of steps, and prefers the lowest error.</p>
+<pre><code class="language-c">#include &lt;stdio.h&gt;
+#include &lt;math.h&gt;
+#define FCLK 48000000.0
+/* Generic 16-bit timer: f = FCLK / ((PSC+1)*(ARR+1)); PSC, ARR in 0..65535 */
+static void search(double f, int min_steps)
+{
+    double best_err = 1e99; int bp = -1, ba = -1;
+    for (int psc = 0; psc &lt;= 65535; psc++) {
+        double n = FCLK / (f * (psc + 1));
+        long arr = lround(n) - 1;
+        if (arr &lt; min_steps - 1 || arr &gt; 65535) continue;
+        double act = FCLK / ((psc + 1.0) * (arr + 1.0));
+        double err = fabs(act - f) / f * 1e6;       /* ppm */
+        if (err &lt; best_err - 1e-9) { best_err = err; bp = psc; ba = (int)arr; }
+    }
+    if (bp &lt; 0) { printf(&quot;target %.1f Hz: no solution\n&quot;, f); return; }
+    printf(&quot;target %9.2f Hz: PSC=%d ARR=%d steps=%d actual=%.4f Hz error=%.1f ppm\n&quot;,
+           f, bp, ba, ba + 1, FCLK / ((bp + 1.0) * (ba + 1.0)), best_err);
+}
+int main(void)
+{
+    search(20000.0, 1000);
+    search(50.0, 1000);
+    search(44100.0, 1000);
+    search(1.0, 1000);
+    search(12345.0, 1000);
+    printf(&quot;CCR 30%% of 2400 = %d\n&quot;, 2400 * 30 / 100);
+    printf(&quot;servo 1.5 ms at 1 MHz tick = %d counts; at 48 MHz/15 = %d counts\n&quot;, (int)(1.5e-3 * 1e6), (int)(1.5e-3 * FCLK / 15));
+    return 0;
+}
+</code></pre>
+<p>Build with <code>gcc -Wall -Wextra -std=c11 timer.c -o timer -lm</code>. Output:</p>
+<pre><code>target  20000.00 Hz: PSC=0 ARR=2399 steps=2400 actual=20000.0000 Hz error=0.0 ppm
+target     50.00 Hz: PSC=14 ARR=63999 steps=64000 actual=50.0000 Hz error=0.0 ppm
+target  44100.00 Hz: PSC=0 ARR=1087 steps=1088 actual=44117.6471 Hz error=400.2 ppm
+target      1.00 Hz: PSC=749 ARR=63999 steps=64000 actual=1.0000 Hz error=0.0 ppm
+target  12345.00 Hz: PSC=0 ARR=3887 steps=3888 actual=12345.6790 Hz error=55.0 ppm
+CCR 30% of 2400 = 720
+servo 1.5 ms at 1 MHz tick = 1500 counts; at 48 MHz/15 = 4800 counts
+</code></pre>
+<ol>
+<li><code>PSC = 0</code>, <code>ARR = 2399</code> gives exactly 20 kHz with 2400 steps. 30 % duty is <code>CCR = 720</code>.</li>
+<li>The search picks <code>PSC = 14</code>, <code>ARR = 63999</code> (64 000 steps, 4800 counts for 1.5 ms, 0.3125 µs per step). With a
+1 µs tick (<code>PSC = 47</code>, ARR = 19999, <code>f_update = 48 MHz / (48 × 20000) = 50 Hz</code>) the pulse is <code>CCR = 1500</code>. Both
+are exact. The 1 µs version is easier to read and review, and 20 000 steps is far finer than a servo needs.</li>
+<li>44.1 kHz has no exact solution: 48 MHz / 44.1 kHz is not an integer, and the nearest is <code>ARR = 1087</code>, 44 117.6 Hz,
+400.2 ppm high. 12.345 kHz gives 55.0 ppm. If the frequency matters to that level (audio sample clocks), change
+the timer clock source, not the divider.</li>
+<li><code>PSC = 749</code>, <code>ARR = 63999</code> gives 1 Hz exactly. Many other pairs also work, for example <code>PSC = 47999</code>,
+<code>ARR = 999</code>, which is easier to read.</li>
+</ol>
+<p>Lesson: write down the resolution you need (steps) before choosing PSC, because a smaller PSC with a larger ARR
+nearly always gives finer duty resolution, and check the quantisation error rather than assuming it is zero.</p>
+</details>
+
+<h3 id="lab-2-adc-worksheet-intermediate-40-minutes">Lab 2: ADC worksheet (intermediate, 40 minutes)</h3>
+<p><strong>Goal:</strong> size an ADC front end: resolution, LSB, quantisation error, anti-aliasing, and what oversampling really buys.</p>
+<p><strong>Starter material:</strong> a 12-bit ADC with V_REF = 3.3 V, a sensor that is band-limited to 2 kHz of useful signal but has
+noise out to 20 kHz, and the C simulation below (ideal ADC plus Gaussian-like input noise, fixed seed).</p>
+<pre><code class="language-c">#include &lt;stdio.h&gt;
+#include &lt;stdint.h&gt;
+#include &lt;math.h&gt;
+#define VREF 3.3
+static uint32_t rng = 12345u;
+static double gauss(void)            /* sum of 12 uniforms - 6: approx N(0,1) */
+{
+    double s = 0;
+    for (int i = 0; i &lt; 12; i++) { rng = rng * 1664525u + 1013904223u; s += (rng &gt;&gt; 8) / 16777216.0; }
+    return s - 6.0;
+}
+static unsigned adc12(double v, double noise_lsb)   /* ideal 12-bit ADC + input noise */
+{
+    double lsb = VREF / 4096.0;
+    long c = lround(v / lsb + noise_lsb * gauss());
+    if (c &lt; 0) c = 0;
+    if (c &gt; 4095) c = 4095;
+    return (unsigned)c;
+}
+int main(void)
+{
+    const double noise = 1.0;            /* noise in LSB rms */
+    const int trials = 2000;
+    double e12 = 0, e14 = 0, e12_nonoise = 0;
+    for (int t = 0; t &lt; trials; t++) {
+        double v = 1.0 + 0.0001 * t;     /* sweep 1.0 .. 1.2 V */
+        double lsb12 = VREF / 4096.0, lsb14 = VREF / 16384.0;
+        double d0 = adc12(v, 0.0) * lsb12 - v;
+        double d1 = adc12(v, noise) * lsb12 - v;
+        unsigned sum = 0;
+        for (int i = 0; i &lt; 16; i++) sum += adc12(v, noise);
+        unsigned code14 = sum &gt;&gt; 2;      /* 16 samples, shift by 2 -&gt; 14-bit code */
+        double d2 = code14 * lsb14 - v;
+        e12_nonoise += d0 * d0; e12 += d1 * d1; e14 += d2 * d2;
+    }
+    printf(&quot;rms error, 12-bit no noise : %.4f mV\n&quot;, 1e3 * sqrt(e12_nonoise / trials));
+    printf(&quot;rms error, 12-bit 1 LSB noise: %.4f mV\n&quot;, 1e3 * sqrt(e12 / trials));
+    printf(&quot;rms error, 16x oversampled -&gt; 14-bit: %.4f mV\n&quot;, 1e3 * sqrt(e14 / trials));
+    printf(&quot;1 LSB 12-bit = %.4f mV, 1 LSB 14-bit = %.4f mV\n&quot;, 1e3 * VREF / 4096, 1e3 * VREF / 16384);
+    return 0;
+}
+</code></pre>
+<p><strong>Tasks:</strong></p>
+<ol>
+<li>Calculate the LSB size and the maximum quantisation error (± ½ LSB) for 10, 12, 14 and 16 bits at 3.3 V.</li>
+<li>How many bits do you need to resolve 1 mV over the 0 to 3.3 V range? What does code 3100 mean in volts (12-bit)?</li>
+<li>A 7 kHz tone is sampled at 10 kSa/s. At what frequency does it appear? What about 9 kHz?</li>
+<li>Choose a sampling rate for the 2 kHz signal, and say what the anti-aliasing filter must do. Compare a first-order
+RC filter with fc = 2 kHz against the roughly 74 dB that an ideal 12-bit converter&#39;s signal-to-noise ratio suggests.</li>
+<li>How many samples are needed to gain 2 extra bits by oversampling and averaging? Build and run the simulation
+and explain the rms-error figures.</li>
+</ol>
+<details><summary>Solution</summary>
+
+<p>All figures below were computed by a script. Build the simulation with <code>gcc -Wall -Wextra -std=c11 adc.c -o adc -lm</code>.</p>
+<ol>
+<li><table>
+<thead>
+<tr>
+<th>Bits</th>
+<th>1 LSB at 3.3 V</th>
+<th>Max quantisation error (± ½ LSB)</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>10</td>
+<td>3.2227 mV</td>
+<td>1.6113 mV</td>
+</tr>
+<tr>
+<td>12</td>
+<td>0.8057 mV</td>
+<td>0.4028 mV</td>
+</tr>
+<tr>
+<td>14</td>
+<td>0.2014 mV</td>
+<td>0.1007 mV</td>
+</tr>
+<tr>
+<td>16</td>
+<td>0.0504 mV</td>
+<td>0.0252 mV</td>
+</tr>
+</tbody></table>
+</li>
+<li><p>3.3 V / 1 mV = 3300 steps, so 12 bits (4096 codes) is the minimum, with no margin for noise or offset and gain
+error. Code 3100 is 3100 × 3.3 / 4096 = 2.4976 V.</p>
+</li>
+<li><p>Aliases fold around the sampling rate: 7 kHz appears at |7 − 10| = 3 kHz and 9 kHz appears at 1 kHz. Once sampled,
+an alias cannot be told from a real signal, so it must be removed <em>before</em> the ADC.</p>
+</li>
+<li><p>Nyquist needs more than 4 kHz, but real filters are not brick walls. A rate such as 10 kSa/s means everything
+above fs − 2 kHz = 8 kHz folds into the band of interest, so the filter must attenuate 8 kHz and above (and the noise
+out to 20 kHz) well below one LSB. A first-order RC with fc = 2 kHz gives only −12.3 dB at 8 kHz. A fourth-order
+filter gives −48.2 dB and a sixth-order −72.2 dB at the same frequency. The usual engineering answer is to raise the
+sample rate (oversample) so that a simple filter is enough, then decimate digitally.</p>
+</li>
+<li><p>Each extra bit needs 4× the samples (4 samples for 1 bit, 16 for 2 bits, 256 for 4 bits), so 16 samples for
+2 bits. The run gives:</p>
+<pre><code>rms error, 12-bit no noise : 0.2326 mV
+rms error, 12-bit 1 LSB noise: 0.8527 mV
+rms error, 16x oversampled -&gt; 14-bit: 0.2311 mV
+1 LSB 12-bit = 0.8057 mV, 1 LSB 14-bit = 0.2014 mV
+</code></pre>
+<p>The noise-free 12-bit rms error (0.2326 mV) is the quantisation noise, LSB/√12. With 1 LSB of noise the single-sample
+error rises to 0.8527 mV, and 16× averaging brings it back to 0.2311 mV at 14-bit resolution. Notes: oversampling only works when
+the input has noise or dither of about 1 LSB so that the quantisation error averages out, it does not improve
+linearity or offset errors, and the 14-bit code&#39;s <em>accuracy</em> here is limited by the remaining noise, not by its 0.2014 mV LSB.
+The cost is bandwidth: at a 160 kSa/s conversion rate you get 10 kSa/s of 14-bit results.</p>
+</li>
+</ol>
+</details>
+
+<h3 id="lab-3-find-the-bugs-in-an-interrupt-driven-driver-advanced-45-minutes">Lab 3: Find the bugs in an interrupt-driven driver (advanced, 45 minutes)</h3>
+<p><strong>Goal:</strong> recognise four classic driver defects and prove each with a failing run before fixing it.</p>
+<p><strong>Starter material:</strong> a simulated UART-style receiver. The &quot;interrupts&quot; are simulated by calling a hook between two
+steps of main-context code, which is deterministic and reproduces the worst-case interleaving. The flag test uses a
+real timer signal as a stand-in for an ISR. The register names (<code>SR</code>, <code>DR</code>, <code>CR</code>, <code>RXNE</code>, <code>OVR</code>, <code>RXIE</code>, <code>TXIE</code>) are
+generic examples.</p>
+<pre><code class="language-c">/* Lab 3: simulated UART-style RX driver. All register names are generic examples. */
+#include &lt;stdio.h&gt;
+#include &lt;stdint.h&gt;
+#include &lt;signal.h&gt;
+#include &lt;string.h&gt;
+#include &lt;unistd.h&gt;
+#include &lt;sys/time.h&gt;
+
+/* ---- simulated peripheral ---- */
+typedef struct { uint32_t SR; uint32_t DR; uint32_t CR; } Uart;
+#define SR_RXNE  (1u &lt;&lt; 0)     /* data received; cleared by reading DR */
+#define SR_OVR   (1u &lt;&lt; 3)     /* overrun; cleared by writing 1 to this bit here (write-1-to-clear) */
+#define CR_RXIE  (1u &lt;&lt; 5)     /* RX interrupt enable */
+#define CR_TXIE  (1u &lt;&lt; 7)     /* TX interrupt enable */
+static Uart uart = { 0, 0, 0 };
+static unsigned isr_entries = 0;
+
+static void hw_receive(uint8_t b)     { uart.DR = b; uart.SR |= SR_RXNE; }
+static uint32_t read_dr(void)         { uart.SR &amp;= ~SR_RXNE; return uart.DR; }
+
+/* ---- driver ---- */
+static uint8_t rx_buf[16];
+static uint8_t rx_head;
+static uint32_t rx_count;             /* shared between ISR and main; see BUG 2 in consume_one() */
+
+static void uart_isr(void)
+{
+    isr_entries++;
+    if (uart.SR &amp; SR_OVR) {
+        /* BUG 3: overrun flag never cleared, so the interrupt stays pending */
+    }
+    if (uart.SR &amp; SR_RXNE) {
+        rx_buf[rx_head++ &amp; 15] = (uint8_t)read_dr();
+        rx_count++;
+    }
+}
+
+/* hook that lets the simulation fire an &quot;interrupt&quot; between two steps of main code */
+static void (*between_steps)(void);
+static void maybe_irq(void) { if (between_steps) { void (*h)(void) = between_steps; between_steps = 0; h(); } }
+
+static void rx_arrives(void) { hw_receive(&#39;A&#39;); uart_isr(); }
+
+/* main-context code: consume one byte */
+static void consume_one(void)
+{
+    uint32_t tmp = rx_count;          /* load */
+    maybe_irq();                      /* an interrupt can land here */
+    tmp = tmp - 1;                    /* BUG 2: read-modify-write of shared counter, no critical section */
+    rx_count = tmp;                   /* store overwrites the ISR&#39;s increment */
+}
+
+/* main-context code: enable TX interrupt while the ISR may change CR */
+static void irq_changes_cr(void) { uart.CR &amp;= ~CR_RXIE; }   /* ISR disables RX interrupt on error */
+static void enable_tx_irq(void)
+{
+    uint32_t cr = uart.CR;            /* load */
+    maybe_irq();
+    cr |= CR_TXIE;                    /* BUG 4: read-modify-write of a register shared with an ISR */
+    uart.CR = cr;                     /* store: ISR&#39;s clear of RXIE is lost */
+}
+
+/* BUG 1: flag set in a signal handler (stand-in for an ISR), polled in main without volatile */
+static int done_flag;
+static void on_alarm(int s) { (void)s; done_flag = 1; }
+static int vol_test(void)
+{
+    signal(SIGALRM, on_alarm);
+    struct itimerval it = { {0, 0}, {0, 100000} };
+    setitimer(ITIMER_REAL, &amp;it, 0);
+    while (!done_flag) { }            /* compiler may hoist the load out of the loop */
+    return 0;
+}
+
+int main(int argc, char **argv)
+{
+    if (argc &gt; 1 &amp;&amp; !strcmp(argv[1], &quot;vol&quot;)) { vol_test(); puts(&quot;vol: loop exited&quot;); return 0; }
+
+    /* test 2: lost update on counter */
+    rx_count = 5;
+    between_steps = rx_arrives;
+    consume_one();
+    printf(&quot;count: expected 5 (5 - 1 consumed + 1 arrived), got %u\n&quot;, (unsigned)rx_count);
+
+    /* test 3: overrun never cleared */
+    uart.SR = SR_OVR; isr_entries = 0;
+    for (int i = 0; i &lt; 3; i++) if (uart.SR &amp; SR_OVR) uart_isr();   /* NVIC would re-enter while pending */
+    printf(&quot;overrun: ISR entered %u times, flag still %s\n&quot;, isr_entries, (uart.SR &amp; SR_OVR) ? &quot;set&quot; : &quot;clear&quot;);
+
+    /* test 4: lost CR update */
+    uart.CR = CR_RXIE; between_steps = irq_changes_cr;
+    enable_tx_irq();
+    printf(&quot;CR: expected RXIE cleared, TXIE set (0x%02x), got 0x%02x\n&quot;, (unsigned)CR_TXIE, (unsigned)uart.CR);
+    return 0;
+}
+</code></pre>
+<p>Build and run:</p>
+<pre><code>gcc -Wall -Wextra -std=c11 -fsanitize=address,undefined drv_buggy.c -o drv_buggy
+./drv_buggy
+gcc -Wall -Wextra -std=c11 -O2 drv_buggy.c -o drv_buggy_o2
+timeout 3 ./drv_buggy_o2 vol ; echo $?
+</code></pre>
+<p><strong>Tasks:</strong></p>
+<ol>
+<li>Run it and confirm each symptom. Note which one only appears with optimisation.</li>
+<li>List every bug, say why it is wrong in terms of the C abstract machine or the hardware, and name the real-world
+symptom.</li>
+<li>Fix each one, re-run and confirm the symptoms disappear (also at <code>-O2</code>).</li>
+<li>Which of the fixes is a <em>portable</em> C fix, and which depends on the target (Cortex-M, other)?</li>
+</ol>
+<details><summary>Solution</summary>
+
+<p>Observed output of the buggy build:</p>
+<pre><code>count: expected 5 (5 - 1 consumed + 1 arrived), got 4
+overrun: ISR entered 3 times, flag still set
+CR: expected RXIE cleared, TXIE set (0x80), got 0xa0
+</code></pre>
+<p>and with <code>-O2</code> the <code>vol</code> run does not exit (<code>timeout</code> returns 124), while at <code>-O0</code> it prints <code>vol: loop exited</code>.</p>
+<table>
+<thead>
+<tr>
+<th>#</th>
+<th>Bug</th>
+<th>Why wrong</th>
+<th>Fix</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>1</td>
+<td><code>done_flag</code> is a plain <code>int</code> polled in <code>while (!done_flag)</code> and set from a handler</td>
+<td>The compiler may assume nothing else changes it and load it once, so the loop never ends at <code>-O2</code>. It works at <code>-O0</code>, which hides the bug in debug builds.</td>
+<td><code>static volatile sig_atomic_t done_flag;</code> (on a target, <code>volatile</code> plus a type that is read and written atomically). <code>volatile</code> stops the hoisting, it does not make multi-word updates atomic.</td>
+</tr>
+<tr>
+<td>2</td>
+<td><code>consume_one()</code> does load, decrement, store on <code>rx_count</code> while the ISR increments it</td>
+<td>A read-modify-write on shared data is not atomic, so an interrupt between load and store is lost (count 4, not 5). Intermittent in real life.</td>
+<td>Wrap the read-modify-write in a short critical section (mask interrupts), or use an atomic operation or a single-writer design such as separate produced and consumed counters.</td>
+</tr>
+<tr>
+<td>3</td>
+<td>The ISR sees <code>SR_OVR</code> and returns without clearing it</td>
+<td>Level-style pending sources re-enter the ISR forever (3 entries in 3 attempts, flag still set), starving main code.</td>
+<td>Clear the flag as the device specifies (here write-1-to-clear, a generic example), and clear it before returning. Check the manual: some flags clear on a read, some on a write of 1, some on a write of 0.</td>
+</tr>
+<tr>
+<td>4</td>
+<td><code>enable_tx_irq()</code> does `cr = CR; cr</td>
+<td>= TXIE; CR = cr<code>while an ISR clears</code>RXIE`</td>
+<td>A read-modify-write of a register that an ISR also modifies loses the ISR&#39;s change (<code>0xa0</code> instead of <code>0x80</code>, RXIE is back on).</td>
+</tr>
+</tbody></table>
+<p>Fixed program (changes marked <code>FIX</code>; the full source ran clean under <code>-fsanitize=address,undefined</code> at <code>-O0</code> and
+<code>-O2</code>):</p>
+<pre><code class="language-c">static volatile uint32_t rx_count;
+static volatile sig_atomic_t done_flag;                     /* FIX 1 */
+static void write_sr_w1c(uint32_t m) { uart.SR &amp;= ~m; }     /* simulated write-1-to-clear */
+/* in uart_isr():  write_sr_w1c(SR_OVR);                       FIX 3 */
+/* in consume_one() and enable_tx_irq():
+   irq_disable(); ...read-modify-write...; irq_enable();      FIX 2 and 4 */
+</code></pre>
+<p>Result of the fixed build (the <code>vol</code> run exits at <code>-O2</code> too):</p>
+<pre><code>count: expected 5 (5 - 1 consumed + 1 arrived), got 5
+overrun: ISR entered 1 times, flag still clear
+CR: expected RXIE cleared and TXIE set (0x80), got 0x80
+</code></pre>
+<p>(The overrun line shows one ISR entry and the flag clear.) Answer to task 4: fix 1 (<code>volatile sig_atomic_t</code>) is
+portable C. The critical section and the flag-clearing semantics depend on the target and the device manual. Adding
+<code>volatile</code> to <code>rx_count</code> alone would not fix bug 2.</p>
+</details>
+
+<h3 id="lab-4-ring-buffer-with-a-host-side-test-harness-intermediate-35-minutes">Lab 4: Ring buffer with a host-side test harness (intermediate, 35 minutes)</h3>
+<p><strong>Goal:</strong> test an interrupt-to-main byte queue off-target with a model-based test, and find a bug that simple tests miss.</p>
+<p><strong>Starter material:</strong> a single-producer, single-consumer ring buffer with free-running <code>uint8_t</code> indices and a
+capacity of 8, plus a test harness with a directed test and a randomised test against a simple model.</p>
+<pre><code class="language-c">#include &lt;stdio.h&gt;
+#include &lt;stdint.h&gt;
+#include &lt;stdlib.h&gt;
+
+#define N 8u                          /* capacity; must divide 256 because the indices are uint8_t */
+typedef struct { uint8_t buf[N]; uint8_t head, tail; } Ring;   /* head: next write, tail: next read */
+
+static void ring_init(Ring *r) { r-&gt;head = r-&gt;tail = 0; }
+static unsigned ring_count(const Ring *r) { return (uint8_t)(r-&gt;head - r-&gt;tail); }
+
+static int ring_put(Ring *r, uint8_t b)
+{
+    if (ring_count(r) &gt; N) return -1;            /* full */
+    r-&gt;buf[r-&gt;head % N] = b;
+    r-&gt;head++;
+    return 0;
+}
+static int ring_get(Ring *r, uint8_t *b)
+{
+    if (ring_count(r) == 0) return -1;           /* empty */
+    *b = r-&gt;buf[r-&gt;tail % N];
+    r-&gt;tail++;
+    return 0;
+}
+
+/* ---- host-side tests ---- */
+static int fails;
+#define CHECK(c) do { if (!(c)) { printf(&quot;FAIL line %d: %s\n&quot;, __LINE__, #c); fails++; } } while (0)
+
+static void test_basic(void)
+{
+    Ring r; uint8_t v;
+    ring_init(&amp;r);
+    CHECK(ring_get(&amp;r, &amp;v) == -1);
+    CHECK(ring_put(&amp;r, 10) == 0);
+    CHECK(ring_put(&amp;r, 20) == 0);
+    CHECK(ring_get(&amp;r, &amp;v) == 0 &amp;&amp; v == 10);
+    CHECK(ring_get(&amp;r, &amp;v) == 0 &amp;&amp; v == 20);
+    CHECK(ring_get(&amp;r, &amp;v) == -1);
+}
+
+static void test_model(void)                    /* random operations checked against a plain array model */
+{
+    Ring r; ring_init(&amp;r);
+    uint8_t model[1000]; unsigned mh = 0, mt = 0;
+    srand(1);
+    for (int i = 0; i &lt; 100000; i++) {
+        if (rand() &amp; 1) {
+            uint8_t b = (uint8_t)rand();
+            int expect = (mh - mt &gt;= N) ? -1 : 0;
+            int got = ring_put(&amp;r, b);
+            if (got != expect) { printf(&quot;FAIL op %d: put returned %d, expected %d, model count %u\n&quot;, i, got, expect, mh - mt); fails++; return; }
+            if (expect == 0) model[mh++ % 1000] = b;
+        } else {
+            uint8_t v = 0;
+            int expect = (mh == mt) ? -1 : 0;
+            int got = ring_get(&amp;r, &amp;v);
+            if (got != expect) { printf(&quot;FAIL op %d: get returned %d, expected %d\n&quot;, i, got, expect); fails++; return; }
+            if (expect == 0 &amp;&amp; v != model[mt++ % 1000]) { printf(&quot;FAIL op %d: data %u, expected %u\n&quot;, i, v, model[(mt - 1) % 1000]); fails++; return; }
+        }
+        if (mh - mt &gt; 1000) { puts(&quot;model overflow&quot;); return; }
+    }
+}
+
+int main(void)
+{
+    test_basic();
+    test_model();
+    printf(&quot;%s (%d failures)\n&quot;, fails ? &quot;FAILED&quot; : &quot;PASSED&quot;, fails);
+    return fails != 0;
+}
+</code></pre>
+<p>Build and run: <code>gcc -Wall -Wextra -std=c11 -fsanitize=address,undefined ring.c -o ring &amp;&amp; ./ring</code></p>
+<p><strong>Tasks:</strong></p>
+<ol>
+<li>Run it. Which test fails and which passes?</li>
+<li>Find the bug and fix it. Why did the directed test miss it?</li>
+<li>Change <code>N</code> from 8 to 12 in the fixed code. What happens and why? Give two ways to make a non-power-of-two capacity work.</li>
+<li>State what this ring buffer needs to stay safe when <code>put</code> runs in an ISR and <code>get</code> in the main loop on a Cortex-M class core.</li>
+</ol>
+<details><summary>Solution</summary>
+
+<ol>
+<li><p>Output of the buggy version:</p>
+<pre><code>FAIL op 42: put returned 0, expected -1, model count 8
+FAILED (1 failures)
+</code></pre>
+<p><code>test_basic</code> passes and <code>test_model</code> fails.</p>
+</li>
+<li><p><code>ring_put</code> tests <code>ring_count(r) &gt; N</code>, which allows a put when the buffer already holds N bytes, so the oldest unread
+byte is silently overwritten. The test must be <code>&gt;= N</code>. The directed test never fills the buffer. After the fix the
+run reports <code>PASSED (0 failures)</code>. Lesson: boundary conditions (empty, full, wrap) need explicit tests, and a
+model-based random test finds them cheaply.</p>
+</li>
+<li><p>With <code>N = 12</code> the random test fails (<code>FAIL op 560: data 13, expected 135</code>). The <code>uint8_t</code> indices wrap at 256, which
+is not a multiple of 12, so <code>head % N</code> jumps when the index wraps and unread data is mixed up. Fixes: keep <code>N</code> a
+power of two (or any divisor of 256), or use wider indices such as <code>uint32_t</code> (the same test then passes with
+<code>N = 12</code>, though they wrap eventually), or wrap the indices explicitly to <code>0..N-1</code>, keeping a separate count or a spare slot.</p>
+</li>
+<li><p>With one producer and one consumer, each index must be written by only one side. The reader must see the data
+before it sees the updated <code>head</code>, and the writer must see the updated <code>tail</code> before reusing a slot. Use
+<code>volatile</code> (or atomic) indices with the right ordering. On a single core Cortex-M the main concern is the compiler
+reordering and the index update being a single aligned access. If DMA or multiple cores are involved, add barriers
+(see 4.2). Do not claim this is lock-free-safe for several producers.</p>
+</li>
+</ol>
+</details>
+
+<hr>
 <h2 id="key-takeaways">Key takeaways</h2>
 <ul>
 <li>Enable the clock, configure the pin, then use the peripheral.</li>
@@ -302,6 +788,7 @@ interrupted update must be specified and verified.</li>
 <li>Why does an I2C line need open-drain outputs?</li>
 <li>A 10-bit ADC with a 5 V reference reads 512. What is the approximate input voltage?</li>
 </ol>
+<p>For hands-on practice, work through the <a href="#lab-exercises">lab exercises</a> above.</p>
 <p><a href="../quiz/index.html?module=mcu">Take the Module 2 quiz →</a></p>
 
 <nav class="pager" aria-label="Module navigation"><a class="pager-prev" href="01-embedded-c.html"><small>← Previous</small>Module 1: Embedded C Basics</a><a class="pager-next" href="03-comm-protocols.html"><small>Next →</small>Module 3: Communication Protocols</a></nav>
