@@ -69,7 +69,7 @@ window.QUIZ_QUESTIONS = [
       "The comparison is undefined behaviour because of the signed promotion"
     ],
     answer: 0,
-    explanation: "Integer promotion happens before the bitwise complement. Casting the result back, as in `(uint8_t)~x`, gives 0xF0. MISRA C requires such results to be cast to the essential type that was intended."
+    explanation: "Integer promotion happens before the bitwise complement. Casting the result back, as in `(uint8_t)~x`, gives 0xF0. MISRA's essential type rules expect an explicit cast to the type that was intended."
   },
   {
     id: "c03", module: "c", level: "expert",

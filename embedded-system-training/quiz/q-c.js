@@ -135,10 +135,10 @@ window.QUIZ_ADD("c", [
      "Copy `.text` into RAM and clear it"
    ],
    "Initialised globals live in `.data` (initial values stored in flash, run-time copy in RAM), while uninitialised or zero-initialised ones live in `.bss`. A skipped copy or a corrupted linker symbol is a classic cause of 'wrong initial value' bugs. Safety systems also verify the copy."],
-  ["A pointer is passed to two parameters and the function is declared with `restrict`. What is the programmer promising?",
+  ["A function declares two pointer parameters with `restrict`. What is the programmer promising?",
    "void add(int *restrict d, const int *restrict s, size_t n);",
    [
-     "Objects accessed through `d` are not accessed through `s` during the call",
+     "Objects modified through `d` or `s` are not accessed through the other pointer during the call",
      "That the function will be called from a separate thread only",
      "That neither pointer will ever be `NULL` during the call",
      "That the pointed-to data is stored in flash memory"
@@ -528,7 +528,7 @@ window.QUIZ_ADD("c", [
      "`static uint8_t *buf = (uint8_t *)0x20000001;` pointing at a fixed odd address",
      "`volatile uint8_t buf[256];`, because `volatile` implies cache-line alignment"
    ],
-   "An explicit alignment specifier tells the compiler and linker to place the object correctly, and you can add `_Static_assert` on the address check at start-up. `volatile` does not control alignment, and a random address is not portable."],
+   "An explicit alignment specifier tells the compiler and linker to place the object correctly, and you can verify `((uintptr_t)buf % 32U) == 0U` with a run-time check at start-up (an address is not a constant expression, so `_Static_assert` cannot test it). `volatile` does not control alignment, and a random address is not portable."],
   ["Which order of members gives the smallest `sizeof` for this struct on a typical 32-bit ABI (natural alignment)?",
    null,
    [
@@ -744,7 +744,7 @@ window.QUIZ_ADD("c", [
      "The comparison is always true",
      "`sizeof` is not allowed in a condition"
    ],
-   "A negative `n` converts to a large unsigned value, so `n < sizeof buf` is false and a negative length can slip past, depending on the check's direction. Use an unsigned length type from the start, or test for negative values explicitly."],
+   "A negative `n` converts to a large unsigned value, so `n < sizeof buf` is false. A negative length therefore gives surprising results, and a check in the other direction (for example rejecting `n > sizeof buf`) treats it as huge too. Use an unsigned length type from the start, or test for negative values explicitly."],
   ["Which coding style best supports MC/DC and structural coverage analysis of a complex condition?",
    null,
    [

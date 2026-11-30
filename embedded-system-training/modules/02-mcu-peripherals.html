@@ -221,7 +221,7 @@ or use <code>__DSB()</code> before returning, as the vendor recommends.</p>
                               the write loses its update */
 </code></pre>
 <p>Use hardware atomic set/reset registers where they exist (for example <code>BSRR</code> on STM32), exclusive access
-instructions (<code>LDREX</code>/<code>STREX</code> on Armv7-M and Armv8-M Mainline; not available on Cortex-M0/M0+), or a short
+instructions (<code>LDREX</code>/<code>STREX</code> on Armv7-M and Armv8-M; not available on Armv6-M cores such as Cortex-M0/M0+), or a short
 critical section.</p>
 <h3 id="4-4-memory-protection-unit-mpu">4.4 Memory protection unit (MPU)</h3>
 <ul>

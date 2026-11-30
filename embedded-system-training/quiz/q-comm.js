@@ -389,7 +389,7 @@ window.QUIZ_ADD("comm", [
      "A node with no power, so a battery is added",
      "A node that uses the wrong colour of cable"
    ],
-   "A faulty node that transmits uncontrolled can take down a shared bus. Time-triggered networks use a bus guardian that only opens the driver in its own slot, and CAN systems use bus-off handling and independent diagnostics."]
+   "A faulty node that transmits uncontrolled can take down a shared bus. Time-triggered networks use a bus guardian that only opens the driver in its own slot, and CAN systems, whose error confinement does not stop a node that sends valid frames, rely on a bus guardian, separate buses for critical traffic and independent diagnostics."]
 ]);
 window.QUIZ_ADD("comm", [
   ["What does the ISO-TP (ISO 15765-2) transport layer do on a CAN bus?",
@@ -674,7 +674,7 @@ window.QUIZ_ADD("comm", [
   ["A message has a 10 ms period and the receiver runs a 20 ms task. What is the worst-case effect on data age?",
    null,
    [
-     "Data can be about one receive period plus the receiver's period old",
+     "Data can be about one message period plus the receiver's task period old",
      "There is no effect on the age of the data at all",
      "The data always arrives early at the consumer task",
      "The data is always newer than 1 ms at the consumer"

@@ -566,7 +566,7 @@ window.QUIZ_ADD("mcu", [
   ["What is a typical risk of using a floating-point unit (FPU) in an ISR on Cortex-M4F with lazy stacking?",
    null,
    [
-     "It adds stacking time and may corrupt FPU registers",
+     "It adds stacking time and stack use, because FP registers may be saved",
      "The FPU cannot run in an ISR at all",
      "FPU registers are always saved in flash",
      "FPU use always lowers the interrupt priority"
