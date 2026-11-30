@@ -51,8 +51,8 @@ window.QUIZ_ADD("rtos", [
   ["Three periodic tasks are scheduled rate-monotonically with no blocking: τ1 (C = 2, T = 6), τ2 (C = 2, T = 8), τ3 (C = 3, T = 12), all in ms, deadlines equal to periods. Total utilisation is about 83 %, above the 3-task bound (about 78 %). What can be concluded?",
    null,
    [
-     "The bound is inconclusive, but analysis gives τ3 = 11 ms, so it is schedulable",
-     "The set is unschedulable, because utilisation exceeds the 3-task bound",
+     "Bound inconclusive, but analysis gives τ3 = 11 ms, so it is schedulable",
+     "The set is unschedulable, because utilisation exceeds the Liu and Layland bound for three tasks",
      "The set is schedulable only if EDF replaces fixed priorities",
      "τ3 has a response time of 3 ms, equal to its execution time"
    ],
@@ -61,7 +61,7 @@ window.QUIZ_ADD("rtos", [
    null,
    [
      "6 ms: it converges at 6, meeting the deadline with no margin",
-     "2 ms, because blocking time is not part of the response time",
+     "2 ms, because blocking time never counts toward the response time of a task",
      "8 ms, so the 6 ms deadline is missed",
      "4 ms, because the scheduler absorbs the blocking"
    ],
@@ -96,19 +96,19 @@ window.QUIZ_ADD("rtos", [
   ["What is the difference between a binary semaphore and a mutex in most RTOSes?",
    null,
    [
-     "A mutex has an owner and usually inheritance; a semaphore only signals",
+     "A mutex has an owner and usually inheritance; a semaphore signals",
      "They are identical, and only the names differ between kernels",
-     "A mutex can be given from an ISR, but a semaphore cannot",
+     "A mutex can be given from an ISR, but a binary semaphore cannot be given there",
      "A semaphore has an owner and inheritance, while a mutex has neither"
    ],
    "Use a mutex to protect shared data, and a semaphore to signal events (for example from an ISR to a task). Using a semaphore for locking gives unbounded priority inversion because there is no inheritance."],
   ["Which kernel object is the best fit for passing data from an ISR to a task with buffering and without sharing a variable?",
    null,
    [
-     "A message queue, written from the ISR with the ISR-safe send function",
-     "A mutex taken inside the ISR and released in the task",
+     "A message queue, written from the ISR with the ISR-safe send call",
+     "A mutex taken inside the ISR and then released later by the receiving task",
      "A recursive mutex shared by the ISR and the task",
-     "A priority change of the receiving task made by the ISR"
+     "A priority boost of the receiving task, made by the ISR before each transfer"
    ],
    "Queues copy data and handle synchronisation. The ISR must use the ISR variants of the API, which never block, and report whether a higher-priority task was woken so a context switch can be requested at the end of the ISR."],
   ["What does 'deferred interrupt processing' mean in an RTOS design?",
@@ -141,9 +141,9 @@ window.QUIZ_ADD("rtos", [
   ["What is the purpose of tickless idle in an RTOS?",
    null,
    [
-     "The tick stops while all tasks are blocked, so the MCU can sleep",
-     "It removes the scheduler, so tasks run in a fixed order",
-     "It raises the tick rate while idle to detect events sooner",
+     "The tick stops while all tasks block, so the MCU can sleep",
+     "It removes the scheduler from the build, so that tasks run in a fixed order",
+     "It raises the tick rate while idle, so that events are detected sooner",
      "It removes all interrupts from the system when it is idle"
    ],
    "The kernel programs a wake-up for the next timeout, and corrects the tick count after waking. The wake-up latency and the clock source accuracy in low-power mode need analysis."],
@@ -159,8 +159,8 @@ window.QUIZ_ADD("rtos", [
   ["On Cortex-M with FreeRTOS-style ports, a stack overflow check by pattern (`configCHECK_FOR_STACK_OVERFLOW` method 2) runs when?",
    null,
    [
-     "It runs at context switch, so an overflow that recovers between switches can be missed",
-     "It runs at every instruction, so no overflow can be missed",
+     "It runs at context switch, so an overflow that recovers in between is missed",
+     "It runs after every instruction through the debug unit, so no overflow can be missed",
      "It runs only once at power-up, before the tasks start",
      "It runs on every tick, so every overflow is caught"
    ],
@@ -168,9 +168,9 @@ window.QUIZ_ADD("rtos", [
   ["Which task stack sizing method is appropriate for a certified system?",
    null,
    [
-     "Static worst-case analysis of call graph, checked by measured margins",
-     "A first estimate, increased whenever the system fails in test",
-     "A fixed 1 KB per task, because that suits typical tasks",
+     "Worst-case call-graph analysis, checked by measured margins",
+     "A first estimate from a similar project, increased whenever a task fails in test",
+     "A fixed 1 KB for every task, because that size suits most typical tasks",
      "The default stack size that ships with the RTOS"
    ],
    "Measured high-water marks only cover executed paths. Analysis gives a bound, and measurement checks it. The margin and the method belong to the verification evidence."],
@@ -186,9 +186,9 @@ window.QUIZ_ADD("rtos", [
   ["A high-priority task polls with `vTaskDelay(1)` expecting a 1 ms period. The tick is 1 ms. What is the problem?",
    null,
    [
-     "The delay starts at the call, so execution time adds up as drift; use delay-until",
+     "The delay starts at the call, so run time adds up as drift; use delay-until",
      "There is no problem, because the period stays exactly 1 ms",
-     "The task runs faster than needed, because the delay is rounded down",
+     "The task runs faster than needed, because the 1 tick delay is always rounded down to zero",
      "The tick is shorter than the delay and is ignored"
    ],
    "A relative delay adds to the time spent running and to scheduling jitter, so the period is longer than intended. Absolute delay functions (such as `vTaskDelayUntil`) keep a fixed release time base."],
@@ -196,7 +196,7 @@ window.QUIZ_ADD("rtos", [
    null,
    [
      "The logging path holds a lock or runs at a higher priority",
-     "The serial port runs too fast for the task and overruns",
+     "The serial port runs faster than the task can follow, so its receive buffer overruns",
      "The compiler removed the task when logging was enabled",
      "The ADC samples too quickly while the port is busy"
    ],
@@ -204,9 +204,9 @@ window.QUIZ_ADD("rtos", [
   ["What does 'bounded execution time' for an RTOS service call mean to a certification reviewer?",
    null,
    [
-     "A worst-case time can be shown that does not rely on unbounded loops",
+     "A worst-case time can be shown, with no unbounded loops",
      "The call never returns to the caller, so it takes no time",
-     "The call is fast on average, which is enough for the analysis",
+     "The call is fast on average, which is enough for the timing analysis of a deadline",
      "The call costs no CPU time because the kernel runs in hardware"
    ],
    "Timing analysis needs worst-case figures. Some kernels have O(n) operations (for example sorted list insertion), where n is the number of tasks. These must be bounded by the configuration."],
@@ -251,9 +251,9 @@ window.QUIZ_ADD("rtos", [
   ["What is the typical rule for choosing the minor frame length of a cyclic executive?",
    null,
    [
-     "It divides the major frame and every task period is a multiple of it",
-     "It is always 1 s, whatever the task periods are",
-     "It equals the shortest task's WCET, so no task is split",
+     "It divides the major frame, and every task period is a multiple of it",
+     "It is fixed at the tick period of the kernel, whatever the task periods are",
+     "It equals the shortest task's WCET, so that no task is ever split across frames",
      "It is chosen at random for each build to spread the load"
    ],
    "A frame length must make a valid, repeatable table. Long tasks may need to be split into slices, which complicates the design. This is the cost for the simplicity and predictability of the approach."],
@@ -269,17 +269,17 @@ window.QUIZ_ADD("rtos", [
   ["In ARINC 653, what is a 'major time frame'?",
    null,
    [
-     "The repeating cycle in which each partition gets its configured windows",
-     "The stack area that a partition reserves for its processes",
-     "A memory region that only the module may write",
+     "The repeating cycle of configured partition windows",
+     "The stack area that a partition reserves for all of its processes",
+     "A memory region that only the module configuration may write at run time",
      "A message queue that connects two partitions"
    ],
    "The module-level schedule is a static table of partition windows repeated every major frame. Within a window, the partition's own scheduler runs its processes. The windows are the basis for time partitioning."],
   ["In ARINC 653, what happens to a partition's processes when its window ends while a process is still running?",
    null,
    [
-     "The module scheduler pre-empts it and its processes resume next window",
-     "The process keeps running into the windows of other partitions",
+     "The module scheduler pre-empts it; its processes resume next window",
+     "The process keeps running and borrows time from the windows of other partitions",
      "All processes of the partition are deleted at the end of the window",
      "The module halts until the running process finishes"
    ],
@@ -287,10 +287,10 @@ window.QUIZ_ADD("rtos", [
   ["Why are ARINC 653 partitions given separate memory spaces enforced by hardware (MMU/MPU)?",
    null,
    [
-     "A fault in one partition cannot corrupt the code or data of another",
-     "The partitions can then run at a higher tick rate",
-     "The partitions then no longer need interrupts",
-     "The partitions then need less code memory"
+     "A fault in one partition cannot corrupt another partition's data",
+     "The partitions can then run at a higher tick rate than the module",
+     "The partitions then no longer need to be scheduled in fixed windows",
+     "The partitions then need less code memory for their kernel services"
    ],
    "Spatial partitioning is checked by the hardware on every access. It is the basis for the claim that software of different criticality levels can share one processor, as in the DO-178C notion of robust partitioning (the claim needs an assurance argument)."],
   ["What is the main difference between a process in ARINC 653 and a partition?",
@@ -305,35 +305,35 @@ window.QUIZ_ADD("rtos", [
   ["A multicore processor runs two partitions on different cores. Which effect can break time partitioning even though each core has its own schedule?",
    null,
    [
-     "Interference on shared resources such as the cache and memory controller",
-     "The different colours of the status LEDs on each core",
-     "The number of cores on the chip",
-     "The use of C instead of assembly on one core"
+     "Interference on the shared cache and memory controller",
+     "Differences in the clock frequency that each core runs at",
+     "The number of cores that the chip provides",
+     "The use of different compilers on each of the two cores"
    ],
    "Shared hardware resources cause timing coupling between cores. CAST-32A / AMC 20-193 style guidance asks for the interference to be identified, mitigated and verified. Verify the current guidance documents for your project."],
   ["Which approach to multicore interference is commonly used to improve predictability?",
    null,
    [
-     "Partition shared resources, for example cache colouring, and measure the rest",
-     "Ignore it, because it averages out over a long run",
-     "Double the clock frequency so interference matters less",
-     "Add more tasks so that the load is shared evenly"
+     "Partition shared resources, for example by cache colouring, and measure",
+     "Ignore it, because the interference averages out over a long run",
+     "Double the clock frequency of all cores so that interference matters less",
+     "Add more tasks so that the load is shared evenly across all cores"
    ],
    "Mitigation reduces the interference channel, and the remaining effect is bounded by analysis or by stress tests that deliberately load the other cores. The argument belongs in the project's multicore documentation and plans."],
   ["What is asymmetric multiprocessing (AMP) compared with symmetric multiprocessing (SMP)?",
    null,
    [
-     "AMP runs a separate OS image per core; SMP runs one OS on all cores",
-     "AMP uses only one core, while SMP uses all of them",
-     "SMP runs without any operating system, AMP needs one",
+     "AMP runs a separate OS image per core; SMP runs one OS across cores",
+     "AMP uses only one core and leaves the others idle, while SMP uses all of them",
+     "SMP runs without any operating system image, whereas AMP always needs one",
      "They are identical and differ only in name"
    ],
    "AMP gives clearer separation and simpler analysis of each core, while SMP has more shared kernel state and more potential for locking interactions. Safety projects often prefer AMP or static task-to-core binding."],
   ["What is a spin lock, and where is it suitable?",
    null,
    [
-     "A core busy-waits until the lock is free, so only short sections suit it",
-     "A mutex that uses priority inheritance to bound the waiting",
+     "A core busy-waits until the lock is free, so only short sections suit",
+     "A mutex that uses priority inheritance to bound the waiting time of a task",
      "A lock that puts the waiting task to sleep until it is free",
      "A lock that is held by the idle task while nothing else runs"
    ],
@@ -341,10 +341,10 @@ window.QUIZ_ADD("rtos", [
   ["What is WCET analysis by measurement-based methods missing compared with static analysis?",
    null,
    [
-     "Guaranteed coverage of the worst path; a measured maximum is a lower bound",
-     "Any measurement of time on the target",
-     "Knowledge of which compiler version was used",
-     "The use of a hardware timer for the measurement"
+     "A guaranteed worst path: a measured maximum is only a lower bound",
+     "Any measurement of the execution time on the real target hardware",
+     "Knowledge of which compiler version and options built the code",
+     "The use of a hardware timer or trace unit for the measurement"
    ],
    "Measurement shows what happened, not the worst case. Static analysis uses a hardware model and path analysis to give a safe bound, with its own risk if the model is wrong. Hybrid methods combine them. Reviewers want a justification either way."],
   ["Which factor makes WCET analysis of a processor with caches and pipelines hard?",
@@ -368,10 +368,10 @@ window.QUIZ_ADD("rtos", [
   ["Why should an interrupt source with an unbounded rate (for example a noisy input pin) be rate-limited?",
    null,
    [
-     "Noise or a fault could flood the CPU with interrupts and starve tasks",
-     "Interrupts can only occur once between two resets",
-     "It reduces the flash size of the interrupt vector table",
-     "It increases the baud rate of the serial port"
+     "A fault or noise could flood the CPU with interrupts and starve tasks",
+     "Interrupts can only be taken once between two resets of the system",
+     "It reduces the flash size of the interrupt vector table and the handlers",
+     "It increases the baud rate of the serial port that raises the interrupt"
    ],
    "The analysis assumes a maximum arrival rate. Hardware filtering, masking the source after N events, or a minimum-interval check enforces the assumption."],
   ["What is the purpose of an RTOS idle task hook function, and what must it not do?",
@@ -386,19 +386,19 @@ window.QUIZ_ADD("rtos", [
   ["Which of the following is a valid reason to set a task's priority higher than that of a task with a shorter period?",
    null,
    [
-     "A criticality need, if analysis shows all deadlines are still met",
-     "The task has a more descriptive name than the others",
-     "To increase the RAM use of the system",
-     "To disable the tick while the task runs"
+     "A criticality need, if analysis shows the deadlines are met",
+     "The task has a more descriptive name than the other tasks have",
+     "To increase the RAM use of the system by raising the stack sizes",
+     "To disable the tick interrupt for as long as the task runs"
    ],
    "Rate-monotonic assignment is optimal only under its assumptions (for example deadlines equal to periods). Deadline-monotonic or criticality-based orderings can be used if the schedulability analysis covers them."],
   ["What does 'mixed criticality' mean in a scheduling context?",
    null,
    [
-     "Tasks of different levels share a CPU; low-level faults must not spread",
-     "Tasks that mix floating-point and integer arithmetic",
-     "A scheduler that uses two different clocks",
-     "A task that mixes hardware and software work"
+     "Tasks of different levels share a CPU, and faults must not spread",
+     "Tasks whose code mixes floating-point and integer arithmetic on one core",
+     "A scheduler that uses two different clocks for its fast and slow tasks",
+     "A task that mixes hardware and software work in a single function"
    ],
    "Isolation (in time and space) and analysis at the right level protect the high-criticality tasks. Without it, all software would be developed to the highest level."],
   ["In an RTOS with a 1 ms tick, a task must run every 5 ms with at most 100 µs release jitter. Why is the tick-based `delay` alone not enough?",
@@ -422,9 +422,9 @@ window.QUIZ_ADD("rtos", [
   ["Which RTOS feature should be disabled or controlled in a design that must have a fully static, analysable behaviour?",
    null,
    [
-     "Dynamic creation and deletion of tasks and objects at run time",
-     "Fixed priorities that never change at run time",
-     "Static memory allocation at start-up only",
+     "Dynamic creation and deletion of tasks at run time",
+     "Fixed priorities that are assigned once and never change at run time",
+     "Static memory allocation of all kernel objects at start-up only",
      "Compile-time configuration of the kernel options"
    ],
    "A fixed set of tasks and objects created at initialisation gives a known worst case. Dynamic creation changes memory and timing during operation and complicates verification."]
@@ -433,28 +433,28 @@ window.QUIZ_ADD("rtos", [
   ["What does `configMAX_SYSCALL_INTERRUPT_PRIORITY` (FreeRTOS Cortex-M ports) define?",
    null,
    [
-     "The most urgent priority from which ISRs may call `FromISR` functions",
-     "The priority that the idle task runs at",
-     "The maximum number of tasks the kernel can create",
-     "The frequency of the tick interrupt"
+     "The highest ISR priority allowed to call `FromISR` functions",
+     "The priority that the idle task and the timer task run at",
+     "The maximum number of tasks the kernel can create at one time",
+     "The frequency of the tick interrupt in the kernel configuration"
    ],
    "Interrupts more urgent than this threshold are never masked by kernel critical sections, so they can have very low latency but must not call kernel functions. Getting the priority number direction wrong is a classic port configuration error. Check the port documentation."],
   ["In a kernel with priority inheritance, task L (priority 1) holds a mutex and task H (priority 5) blocks on it. What priority does L run at until it gives the mutex?",
    null,
    [
-     "5, inherited from H while L holds the mutex",
-     "1, because inheritance is only a flag in the kernel",
-     "0, the lowest priority, so L finishes last",
-     "The priority of the idle task"
+     "5, inherited from H while L holds it",
+     "1, because inheritance is only a flag that the kernel sets",
+     "0, the lowest priority, so that L finishes last",
+     "The priority of the idle task, so that L waits for H"
    ],
    "L is temporarily raised to the priority of the highest-priority task waiting for the mutex. It drops back once it releases it (or, with several mutexes, to the highest remaining inherited priority)."],
   ["What limitation does priority inheritance have compared with the immediate priority ceiling protocol?",
    null,
    [
      "Chained blocking and lock-order deadlock remain possible",
-     "It cannot be used on a single core",
-     "It needs no kernel support, so it is less safe",
-     "It raises all task priorities permanently"
+     "It cannot be used on a single core, only on multicore chips",
+     "It needs no kernel support, which makes it less safe",
+     "It raises all task priorities permanently after the first lock"
    ],
    "Inheritance alone can leave a task blocked by several tasks in a chain, and it does not prevent lock-order deadlocks. The ceiling protocol assigns each resource a ceiling priority so these cannot happen, at the price of needing to know the users of each resource in advance."],
   ["A task blocked on a queue receive with a timeout of `portMAX_DELAY` never wakes up, though another task sent to the queue. Which is the most likely cause?",
@@ -478,25 +478,25 @@ window.QUIZ_ADD("rtos", [
   ["Which statement about calling `xQueueSend` from an ISR in FreeRTOS is correct?",
    null,
    [
-     "The ISR must use the `FromISR` variant, because a normal call may block",
+     "The ISR must use the `FromISR` variant, because the normal call may block",
      "Both variants are interchangeable, and only the names differ",
      "The normal variant is faster in an ISR, so it is preferred",
-     "Queues cannot be used from an ISR at all"
+     "Queues cannot be used from an ISR, so a shared flag is used instead"
    ],
    "ISR-safe variants never block and report whether a higher-priority task was unblocked. The ISR then requests a context switch at the end if needed. Misusing the task-level API in an ISR is a defect an RTOS-aware static check can catch."],
   ["Which approach makes a periodic task's deadline miss visible at run time?",
    null,
    [
-     "Compare completion time with the deadline, then run the defined recovery",
+     "Compare completion time with the deadline, then run the recovery",
      "Ignore it, because analysis already proved every deadline",
      "Raise the priority of all tasks until the miss disappears",
-     "Reboot the system once every hour"
+     "Reboot the system once every hour so that no miss can build up"
    ],
    "Run-time monitoring of execution time and deadlines is a safety mechanism: it detects overruns that analysis missed. The response (log, degrade, restart a partition) must be specified."],
   ["What is 'execution time budgeting' in a safety-critical RTOS?",
    null,
    [
-     "The kernel measures each task's CPU use per period and flags overruns",
+     "The kernel measures each task's CPU use per period; flags overruns",
      "The kernel charges each task for the memory it uses",
      "The kernel sets the tick period of each task from its cost",
      "The kernel increases the stack of tasks that run longer"
@@ -505,52 +505,52 @@ window.QUIZ_ADD("rtos", [
   ["What is the main function of a hypervisor or separation kernel in a mixed-criticality system?",
    null,
    [
-     "It enforces spatial and temporal isolation using hardware support",
-     "It provides a graphical interface for the guests",
-     "It compiles the guest software at start-up",
-     "It removes the need for requirements on the guests"
+     "It enforces spatial and temporal isolation with hardware support",
+     "It provides a graphical user interface for the guests to share",
+     "It compiles the guest software at start-up of each partition",
+     "It removes the need for requirements on the guest software"
    ],
    "A small kernel that enforces partitioning can be assured to a high level, so the partitions above it need only their own assurance level, provided the isolation argument holds."],
   ["A kernel service has a worst-case execution time that grows with the number of ready tasks (for example insertion into a sorted ready list). What must a project do?",
    null,
    [
-     "Bound the number of tasks and use that worst case, or choose O(1)",
-     "Ignore it, because the cost averages out over many runs",
-     "Increase the number of tasks to even out the cost",
-     "Remove the scheduler and run the tasks from a loop"
+     "Bound the task count and use that worst case, or use an O(1) kernel",
+     "Ignore it, because the cost averages out over many runs and tasks",
+     "Increase the number of tasks to even out the cost per call",
+     "Remove the scheduler and run all the tasks from a loop"
    ],
    "Timing analysis needs a bound. Many kernels document their complexity, so verify it for the version in use. Configuration limits (for example maximum tasks) are part of the verified settings."],
   ["Why is calling a function through a pointer (for example task entry or callback) a concern for static stack and WCET analysis?",
    null,
    [
-     "The target is unknown statically, so the analyser needs the possible targets",
-     "Pointers are always null in embedded code",
-     "Functions cannot be called through pointers in C",
-     "A call through a pointer always uses less stack"
+     "The target is unknown statically, so the analyser needs the target set",
+     "Pointers are always null in embedded code until the C start-up has run",
+     "Functions cannot be called through pointers in code that is certified",
+     "A call through a pointer always uses less stack than a direct call"
    ],
    "Annotations or analysis of the pointer assignments supply the targets. The same issue affects coverage analysis and call graphs. Minimising indirect calls makes analysis easier."],
   ["What should a task do if a queue send with a timeout fails because the queue is full (FreeRTOS-style `errQUEUE_FULL`)?",
    null,
    [
-     "Follow the defined overflow policy and do not block for ever",
-     "Retry in a tight loop until the send succeeds",
-     "Delete the sending task so the queue can drain",
+     "Follow the defined overflow policy; never block for ever",
+     "Retry in a tight loop until the send finally succeeds",
+     "Delete the sending task so that the queue can drain",
      "Assume the message was sent and continue"
    ],
    "A full queue is a timing or design problem. The requirement defines which data may be dropped, and a counter of drops gives evidence during testing."],
   ["What is the effect of time-slicing equal-priority tasks on a control task's jitter?",
    null,
    [
-     "The control task can be delayed by a slice per equal-priority task",
-     "There is no effect on the control task",
-     "It removes all jitter from the control task",
+     "The control task can wait one slice per equal-priority task",
+     "There is no effect on the control task, because slices are short",
+     "It removes all jitter from the control task, since every task gets its turn",
      "It affects only memory use, not timing"
    ],
    "Time slicing at a task's own priority adds waiting for other tasks to finish their slices. Safety-related control tasks normally have unique priorities with no slicing."],
   ["Which statement about the RTOS tick interrupt priority on Cortex-M is correct?",
    null,
    [
-     "It is normally the lowest priority, so it never delays other interrupts",
+     "It is normally the lowest priority, so it never delays other ISRs",
      "It must be the highest priority, so the tick is never late",
      "It is always disabled while tasks run",
      "It must equal the priority of PendSV and SVC"
@@ -559,28 +559,28 @@ window.QUIZ_ADD("rtos", [
   ["Why might a project forbid the use of `vTaskSuspendAll()`-style scheduler locking in application code?",
    null,
    [
-     "It delays higher-priority tasks for an unbounded time if misused",
-     "It speeds up every task that runs while it is active",
-     "It is not available in any RTOS",
-     "It disables the tick permanently"
+     "It delays higher-priority tasks without bound if misused",
+     "It speeds up every task that runs while the lock is active",
+     "It is not available in any RTOS that is used in avionics",
+     "It disables the tick permanently after the first call"
    ],
    "Scheduler lock is a global blocking mechanism that every task is exposed to. If it is allowed, its maximum duration must be bounded and accounted for as blocking."],
   ["Which of the following is a typical cause of a task starving at a lower priority in a correctly built system?",
    null,
    [
-     "Higher-priority tasks use all the CPU, which analysis would show",
-     "A missing semicolon in the task body",
+     "Higher-priority tasks use all the CPU; analysis would show it",
+     "A missing semicolon in the body of the starved task",
      "Too much flash used by the kernel",
-     "A low clock frequency selected in the debugger"
+     "A low clock frequency that was selected in the debugger"
    ],
    "Starvation is a consequence of fixed priorities when the load is too high or an overrun occurs. Analysis plus budget monitoring detect it."],
   ["What does a 'health monitoring' function typically do in a partitioned RTOS?",
    null,
    [
-     "It detects faults and applies a configured recovery action",
-     "It monitors the physical health of the crew",
-     "It counts task switches and reports the total",
-     "It measures the temperature of the processor"
+     "It detects faults and applies a configured action",
+     "It monitors the physical health of the crew and the pilot",
+     "It counts task switches and reports the total to the module",
+     "It measures the temperature of the processor and the board"
    ],
    "The health monitor maps each detected error to an action by a configuration table. This table is part of the verified configuration and its actions need tests (fault injection)."],
   ["Which approach keeps a safety-critical application portable across RTOSes yet analysable?",
@@ -595,28 +595,28 @@ window.QUIZ_ADD("rtos", [
   ["What is a 'race condition' in an RTOS application?",
    null,
    [
-     "The result depends on unpredictable timing of tasks and interrupts",
-     "A competition between two programmers over one function",
-     "A task that runs faster than its deadline",
-     "A processor that runs at a high clock speed"
+     "The result depends on unpredictable timing of tasks or interrupts",
+     "A competition between two programmers over one shared function",
+     "A task that runs faster than its deadline requires",
+     "A processor that runs at a very high clock speed"
    ],
    "Races appear only for specific timings, so testing alone often misses them. Prevent them through design (ownership, locking order, message passing) and review them with analysis tools."],
   ["Why is testing alone insufficient to show absence of race conditions?",
    null,
    [
-     "The faulty interleaving may be too rare for a test to produce",
-     "Tests never run on a target",
+     "The bad interleaving may be too rare for a test to produce",
+     "Tests never run on the real target, so races cannot occur there",
      "Tests are always perfect, so races appear in every run",
-     "Races are always visible in the first run"
+     "Races are always visible in the very first run of a test"
    ],
    "Absence of races is shown by design arguments (protection rules checked in review) and static analysis, backed by stress tests. A passing test suite is only evidence for the interleavings it exercised."],
   ["Which of the following correctly describes dispatch latency?",
    null,
    [
-     "The time from an event making a task ready until it runs",
-     "The time needed to compile the task",
-     "The period of the tick interrupt",
-     "The time needed to boot the system"
+     "The time from an event making a task ready to its run",
+     "The time needed to compile and link the task",
+     "The period of the tick interrupt of the kernel",
+     "The time needed to boot the system after reset"
    ],
    "Dispatch latency is a key quantity for response-time analysis. It must be measured or bounded for the specific configuration, because it depends on masked-interrupt durations, scheduler locks and ISR execution."]
 ]);
@@ -624,9 +624,9 @@ window.QUIZ_ADD("rtos", [
   ["Two tasks each take mutex A then mutex B in opposite orders. What failure can occur and what is the fix?",
    null,
    [
-     "Deadlock when each task holds one mutex and waits for the other",
-     "Stack overflow; fix it with a bigger stack",
-     "Tick overflow; fix it with a faster tick",
+     "Deadlock: each task holds one mutex and waits for the other",
+     "Stack overflow; fix it with a bigger stack for both tasks",
+     "Tick overflow; fix it with a faster tick rate in the kernel",
      "Priority inversion only; fix it with a higher tick rate"
    ],
    "Opposite order gives a circular wait. A fixed acquisition order removes it. Timeouts on lock waits detect the symptom but do not remove the cause."],
@@ -642,17 +642,17 @@ window.QUIZ_ADD("rtos", [
   ["Which test technique best finds timing problems around tick wrap-around?",
    null,
    [
-     "Start the tick counter near its maximum and run across the wrap",
-     "Wait 49 days in every test run",
+     "Start the tick counter near its maximum and run across it",
+     "Wait the full 49 days in every single test run",
      "Read the code once and assume the wrap is handled",
-     "Test only with the debugger disconnected"
+     "Test only with the debugger disconnected from the target"
    ],
    "Controlling the initial value makes the rare event happen in minutes. The test build must differ from the product only in that initial value, and the difference is documented."],
   ["A periodic 10 ms task reads a sensor and runs a control algorithm. Occasionally the output is stale by one cycle. Which design issue is most likely?",
    null,
    [
      "Its release and the sensor update are not synchronised",
-     "The compiler is old and generates wrong code",
+     "The compiler is old and may generate wrong code for it",
      "The stack is too large for the task",
      "The source file has too many comments"
    ],
@@ -660,8 +660,8 @@ window.QUIZ_ADD("rtos", [
   ["What does the term 'harmonic periods' mean, and why does it help scheduling?",
    null,
    [
-     "Each period is an integer multiple of every shorter period",
-     "Periods whose lengths are related by musical intervals",
+     "Each period is an integer multiple of each shorter period",
+     "Periods whose lengths are related by fixed musical intervals",
      "Periods whose lengths are chosen at random",
      "Periods whose lengths are prime numbers"
    ],
@@ -669,18 +669,18 @@ window.QUIZ_ADD("rtos", [
   ["A system has two sensors read at 10 ms and 15 ms. What is the hyperperiod (major cycle) of a cyclic schedule covering both?",
    null,
    [
-     "30 ms, the least common multiple of 10 and 15",
-     "25 ms, the sum of the two periods",
+     "30 ms, the LCM of 10 and 15",
+     "25 ms, the sum of the two sensor periods",
      "150 ms, the product of the two periods",
-     "5 ms, the greatest common divisor"
+     "5 ms, the greatest common divisor of them"
    ],
    "The LCM of 10 and 15 is 30. The minor frame must divide this (5 ms works here), and the table repeats every 30 ms. Periods with large LCMs lead to long schedule tables."],
   ["What does the 'deadline' of a task represent compared with its 'period'?",
    null,
    [
-     "The latest time after release by which the job must complete",
+     "The latest time after release at which the job must complete",
      "The time at which the job starts after its release",
-     "The stack size reserved for the task",
+     "The stack size that is reserved for the task",
      "The priority assigned to the task"
    ],
    "Deadline-monotonic assignment generalises rate-monotonic assignment to deadlines shorter than periods. The response-time test compares the response time with the deadline."],
@@ -696,26 +696,26 @@ window.QUIZ_ADD("rtos", [
   ["What does 'jitter' mean for a periodic task?",
    null,
    [
-     "The variation of actual release or completion times from the ideal ones",
-     "The size of the stack that the task uses",
-     "The amount of RAM that the task uses",
+     "The variation of release or completion times from the ideal ones",
+     "The size of the stack that the task uses at its deepest point",
+     "The amount of RAM that the task uses for its data and queues",
      "The programming language of the task"
    ],
    "Release jitter affects response times, and output jitter affects control quality. Both are bounded by design and measured in test."],
   ["What is 'sampling jitter' in a digital control loop and why does it matter?",
    null,
    [
-     "Variation in the time between samples, acting like phase error",
-     "The resolution of the ADC",
-     "The length of the sensor cable",
+     "Variation in the time between samples, like a phase error",
+     "The resolution of the ADC that converts the sensor signal",
+     "The length of the cable between the sensor and the ADC",
      "The time needed to compile the control code"
    ],
    "Controllers are designed for a fixed sample period. Unwanted variation degrades performance, so sampling should be triggered by hardware timers rather than by software delays."],
   ["Why is a watchdog refresh inside a timer interrupt handler a poor design?",
    null,
    [
-     "The interrupt can run while the tasks are hung, so the failure is missed",
-     "Interrupts cannot refresh watchdogs on any MCU",
+     "The interrupt can run while tasks are hung, so the failure is missed",
+     "Interrupts cannot refresh watchdogs on any MCU, only tasks can",
      "The refresh uses too much flash",
      "The refresh increases the tick rate"
    ],
@@ -741,8 +741,8 @@ window.QUIZ_ADD("rtos", [
   ["What is a typical risk of using direct task notifications as a binary semaphore replacement?",
    null,
    [
-     "Only one value is stored per task, so repeated events can merge",
-     "Notifications can never wake a blocked task",
+     "Only one value is kept per task, so repeated events can merge",
+     "Notifications can never wake a task that is blocked on them",
      "Notifications use a lot of RAM per task",
      "Notifications always require a mutex"
    ],
@@ -750,8 +750,8 @@ window.QUIZ_ADD("rtos", [
   ["Which method is correct to ensure that two tasks never access the same peripheral at the same time?",
    null,
    [
-     "Give the peripheral one owner task served by a queue, or use a mutex",
-     "Declare the peripheral register `static`",
+     "Give the peripheral one owner task with a queue, or use a mutex",
+     "Declare the peripheral register pointer `static` in each task",
      "Use a higher tick rate so accesses rarely overlap",
      "Use a bigger stack for each calling task"
    ],
@@ -759,8 +759,8 @@ window.QUIZ_ADD("rtos", [
   ["What is the purpose of the RTOS configuration `configASSERT()` (or similar) in a delivered safety product?",
    null,
    [
-     "It is a defensive check; the project must define the failure response",
-     "It improves the speed of the kernel",
+     "It is a defensive check; the project defines the failure response",
+     "It improves the speed of the kernel by skipping parameter checks",
      "It is only used by the compiler, not by the kernel",
      "It must always be removed from the product without analysis"
    ],
@@ -777,17 +777,17 @@ window.QUIZ_ADD("rtos", [
   ["What does the term 'determinism' mean for an RTOS in a safety context?",
    null,
    [
-     "The same inputs and timing give the same bounded, analysable behaviour",
-     "The RTOS runs fast on average",
-     "The RTOS offers many features",
+     "The same inputs and timing give the same bounded behaviour",
+     "The RTOS runs fast on average and has a low interrupt latency",
+     "The RTOS offers many features for the application to use",
      "The RTOS uses random numbers to schedule tasks"
    ],
    "Determinism does not mean speed. It means the behaviour can be predicted and shown by analysis and test, which is why designers limit features such as dynamic allocation and unbounded loops."],
   ["Which statement about using a commercial off-the-shelf (COTS) RTOS in DO-178C software is most accurate?",
    null,
    [
-     "It is part of the airborne software and needs verification or evidence",
-     "COTS software is exempt from DO-178C",
+     "It is part of the airborne software and needs verification evidence",
+     "COTS software is exempt from DO-178C if the vendor supplies a datasheet",
      "Only the application needs verification",
      "The RTOS needs no requirements because it is third-party"
    ],
@@ -795,8 +795,8 @@ window.QUIZ_ADD("rtos", [
   ["What is a sound reaction when an RTOS service returns an unexpected error code at run time in a Level A function?",
    null,
    [
-     "Handle it by the specified error policy, log it, and test the handler",
-     "Ignore it, because kernel calls rarely fail",
+     "Handle it by the specified error policy and test the handler",
+     "Ignore it, because kernel calls rarely fail in a correct design",
      "Assume success and continue with the next call",
      "Disable the check in the final build only"
    ],
