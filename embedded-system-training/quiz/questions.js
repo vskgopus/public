@@ -657,10 +657,10 @@ window.QUIZ_QUESTIONS = [
     id: "d03", module: "do178c", level: "expert",
     q: "A Level B component has 100 % statement and decision coverage from requirements-based tests. Is MC/DC required?",
     options: [
-      "No. MC/DC is required only for Level A; Level B requires decision and statement coverage.",
-      "Yes, MC/DC is required for Levels A and B",
-      "Yes, MC/DC is required for all levels",
-      "Only if the authority asks for it in SOI 4"
+      "No. MC/DC is required only at Level A; Level B needs decision and statement coverage",
+      "Yes. MC/DC is required at both Level A and Level B, in addition to decision coverage",
+      "Yes. MC/DC is required at every level from A to D, whenever structural coverage is claimed",
+      "Only if the certification authority asks for it during the final SOI 4 audit"
     ],
     answer: 0,
     explanation: "Level A: MC/DC + decision + statement. Level B: decision + statement. Level C: statement. Level D: no structural coverage objective."
@@ -669,10 +669,10 @@ window.QUIZ_QUESTIONS = [
     id: "d04", module: "do178c", level: "expert",
     q: "What is the defining extra requirement of MC/DC over decision coverage?",
     options: [
-      "Each condition in a decision must be shown to independently affect the decision's outcome",
-      "Every path through the function must be executed",
-      "Every condition must be tested with boundary values",
-      "Every loop must run zero, one and many times"
+      "Each condition must be shown to independently affect the decision's outcome",
+      "Every distinct path through the function must be executed at least once",
+      "Every condition must be exercised with boundary values on both sides",
+      "Every loop must be run zero, one and many times in the tests"
     ],
     answer: 0,
     explanation: "MC/DC adds that each condition takes all outcomes and is shown to independently affect the result, with the other conditions held fixed (unique-cause) or masked."
@@ -688,10 +688,10 @@ window.QUIZ_QUESTIONS = [
     id: "d06", module: "do178c", level: "expert",
     q: "A designer adds a requirement that the sensor filter runs at 100 Hz. It doesn't trace to any system requirement. What must happen?",
     options: [
-      "Identify it as a derived requirement and provide it to the system safety assessment process",
-      "Delete it, because untraceable requirements aren't allowed",
-      "Trace it to the nearest high-level requirement to close the gap",
-      "Nothing, as long as it is tested"
+      "Mark it as a derived requirement and feed it to the system safety assessment",
+      "Delete it, because a requirement that has no parent trace is not allowed",
+      "Trace it to the nearest high-level requirement so the trace gap is closed",
+      "Nothing further is needed as long as a test case covers the requirement"
     ],
     answer: 0,
     explanation: "Derived requirements are legitimate, but their safety impact must be assessed by the system safety process, because they introduce behaviour not specified at system level."
@@ -712,10 +712,10 @@ window.QUIZ_QUESTIONS = [
     id: "d08", module: "do178c", level: "expert",
     q: "Which is NOT an acceptable way to resolve a structural coverage gap?",
     options: [
-      "Adding a test with no requirement behind it, whose only purpose is to execute the uncovered code",
-      "Adding a missing requirement and a requirements-based test for it",
-      "Improving an inadequate requirements-based test",
-      "Removing dead code"
+      "Adding a test with no requirement behind it, only to execute the uncovered code",
+      "Adding a missing requirement together with a requirements-based test for it",
+      "Improving an inadequate requirements-based test so it exercises the code",
+      "Removing the dead code and re-running the analysis to confirm"
     ],
     answer: 0,
     explanation: "Coverage analysis checks the completeness of requirements-based testing. A structure-only test hides the real cause: a missing requirement, an inadequate test or unwanted code."
@@ -731,10 +731,10 @@ window.QUIZ_QUESTIONS = [
     id: "d10", module: "do178c", level: "expert",
     q: "A static analysis tool can't insert errors, but its results are used to justify eliminating a manual code-review activity. Which qualification criterion applies?",
     options: [
-      "Criterion 2: it automates verification, and its output is used to justify eliminating or reducing other processes",
-      "Criterion 1",
-      "Criterion 3",
-      "None, because verification tools never need qualification"
+      "Criterion 2: its output is used to justify eliminating or reducing other processes",
+      "Criterion 1: its output is part of the airborne software and could insert an error",
+      "Criterion 3: it could only fail to detect an error, with no process being reduced",
+      "None, because a verification tool never needs qualification in any case"
     ],
     answer: 0,
     explanation: "Criterion 3 covers verification tools that could only fail to detect an error. Once the output is used to eliminate or reduce other processes, Criterion 2 applies. In the TQL table in DO-178C section 12.2, as summarised by tool vendors, Criterion 2 gives TQL-4 at Levels A and B and TQL-5 at Levels C and D (DO-330 defines what each TQL requires). Verify the table in the current documents before quoting it."
@@ -743,10 +743,10 @@ window.QUIZ_QUESTIONS = [
     id: "d11", module: "do178c", level: "expert",
     q: "At Level A, when is additional verification of the compiler's output required beyond testing the executable object code?",
     options: [
-      "When the compiler generates object code that isn't directly traceable to source code",
-      "Always, for every line of object code",
-      "Only when the compiler is qualified",
-      "Never; testing the executable is always sufficient"
+      "When the compiler generates code that isn't directly traceable to source code",
+      "Always, as a line-by-line review of every instruction the compiler emits",
+      "Only in the case where the compiler has itself been qualified as a tool",
+      "Never, because testing the executable is always sufficient at Level A"
     ],
     answer: 0,
     explanation: "Level A requires showing the correctness of object code that isn't directly traceable to the source, for example compiler-inserted checks or library calls. Projects restrict compiler options and constructs, and analyse the rest."
