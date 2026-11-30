@@ -716,8 +716,8 @@ window.QUIZ_ADD("rtos", [
    [
      "The interrupt can run while tasks are hung, so the failure is missed",
      "Interrupts cannot refresh watchdogs on any MCU, only tasks can",
-     "The refresh uses too much flash",
-     "The refresh increases the tick rate"
+     "The refresh code needs more flash than the watchdog driver can hold",
+     "The refresh from an ISR raises the tick rate and skews the scheduler"
    ],
    "The refresh must depend on the health of the monitored tasks, such as progress counters or checked deadlines. A refresh from an interrupt only proves that interrupts work."],
   ["A health supervisor task checks that each monitored task reported within its allowed window before refreshing the watchdog. What additional weakness remains?",
