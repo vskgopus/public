@@ -479,9 +479,9 @@ window.QUIZ_ADD("c", [
    null,
    [
      "It is not re-entrant, has unbounded run time and may allocate memory",
-     "`printf` cannot print floating-point numbers on any embedded target",
-     "Arm Cortex-M ISRs cannot call any function that is written in C code",
-     "A `float` argument is always promoted to `char` first, losing the fraction"
+     "`printf` cannot print `float` values on a core without a hardware FPU",
+     "A function called from an ISR must be declared `inline`, and `printf` is not",
+     "A `float` argument is promoted to `int` first, so the fraction is lost"
    ],
    "Library I/O is slow, uses large stacks and often shared state, so it breaks the timing and re-entrancy that ISRs need. Log to a buffer from the ISR (bounded work) and format in a lower-priority task. Variadic `float` arguments are promoted to `double`, which also adds cost on cores without a double-precision FPU."],
   ["On a Cortex-M4F (single-precision FPU only), what hidden cost does this expression have?",
@@ -732,15 +732,15 @@ window.QUIZ_ADD("c", [
   ["Which `printf`-family function is the safest for formatting into a fixed buffer?",
    null,
    ["`snprintf` with the buffer size, then test the return value for truncation",
-    "`sprintf` with a literal format string, because its output size is then known",
+    "`sprintf`, because it stops writing at the end of the destination array",
     "`gets`, because it reads one line into the buffer that is given",
-    "`strcat` with inputs that were checked by the caller before the call"],
+    "`vsprintf`, because it takes a `va_list` and checks the length itself"],
    "`snprintf` limits the number of bytes written and returns the length that would have been needed, so truncation can be detected. `sprintf` has no limit. In very constrained or safety code, library formatting may itself be banned, so use a simple bounded formatter."],
   ["What is the issue with using the result of `sizeof` in a signed comparison such as `if (n < sizeof buf)` where `n` is `int`?",
    null,
    [
      "`n` converts to `size_t`, so a negative `n` becomes a huge value",
-     "`sizeof` yields a negative value for some structure types",
+     "`sizeof buf` is evaluated at run time and adds a cost to every comparison",
      "The comparison is always true for any non-negative value of `n`",
      "`sizeof` is not allowed inside a condition in strictly conforming code"
    ],
@@ -767,9 +767,9 @@ window.QUIZ_ADD("c", [
    null,
    [
      "`void f(void);`, because `void f();` leaves the parameters unspecified",
-     "`void f();`, because an empty list forbids all arguments in C",
+     "`void f();`, because in C89 to C17 an empty list already forbids all arguments",
      "`void f(...);`, because the ellipsis means that the function takes no arguments",
-     "`void f(null);`, because `null` marks an empty parameter list in C"
+     "`void f(void *);`, because a null pointer parameter means that no argument is passed"
    ],
    "In C (before C23) an empty parameter list means 'unspecified', so a call with arguments is not diagnosed. `(void)` declares and prototypes no parameters. MISRA C requires prototypes. Check how your C standard version treats it."]
 ]);
@@ -786,10 +786,10 @@ window.QUIZ_ADD("c", [
   ["A cast from `void *` to a function pointer type is used to call an address read from a table. Why is it problematic in portable C?",
    null,
    [
-     "The standard does not define such conversions, and MISRA C forbids them",
-     "`void *` is always 8 bits wide, so the address is truncated by the cast",
-     "Function pointers cannot be stored in a table or called through one",
-     "The cast always changes the numeric value of the address that it converts"
+     "The standard does not define it, and MISRA C forbids it",
+     "`void *` is always narrower than a function pointer, so the address is truncated",
+     "Calling through a function pointer is undefined unless the function is `inline`",
+     "The cast always adds an offset that depends on the code section of the function"
    ],
    "Data and function pointers can have different representations (for example on Harvard architectures), so the standard does not define the conversion. Store function pointers with function pointer types and keep tables typed."]
 ]);

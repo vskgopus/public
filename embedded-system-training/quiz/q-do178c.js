@@ -580,7 +580,7 @@ window.QUIZ_ADD("do178c", [
      "Statement coverage, with no decision or MC/DC requirement",
      "MC/DC, as at Level A, but with independence not required",
      "Decision coverage only, the same criterion as at Level B",
-     "No structural coverage, but data and control coupling analysis only"
+     "No structural coverage objective, as that starts at Level B"
    ],
    "Level C needs statement coverage, Level B adds decision coverage, and Level A adds MC/DC. Level D has no structural coverage objective, and Level E has no DO-178C objectives."],
   ["A tool is used to automatically compare test results with expected values. A defect in the tool could cause a failing test to be reported as passing, and the tool's results replace manual checking. What is the qualification consideration?",
@@ -778,7 +778,7 @@ window.QUIZ_ADD("do178c", [
      "Tests should derive from requirements; coverage-first only confirms code",
      "MC/DC cannot be measured on code that was written before the tests",
      "Tests written after the code are not allowed in any DO-178C project",
-     "100 % MC/DC is not achievable, since some conditions can never vary"
+     "MC/DC is shown by analysing the code, not by running tests"
    ],
    "Coverage measures the thoroughness of requirements-based tests. Writing tests to reach coverage reveals gaps but cannot show that the code implements the requirements."]
 ]);

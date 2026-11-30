@@ -734,7 +734,7 @@ window.QUIZ_QUESTIONS = [
       "Criterion 2: its output is used to justify eliminating or reducing other processes",
       "Criterion 1: its output is part of the airborne software and could insert an error",
       "Criterion 3: it could only fail to detect an error, with no process being reduced",
-      "None, because a verification tool never needs qualification in any case"
+      "None, because verification tools never need qualification"
     ],
     answer: 0,
     explanation: "Criterion 3 covers verification tools that could only fail to detect an error. Once the output is used to eliminate or reduce other processes, Criterion 2 applies. In the TQL table in DO-178C section 12.2, as summarised by tool vendors, Criterion 2 gives TQL-4 at Levels A and B and TQL-5 at Levels C and D (DO-330 defines what each TQL requires). Verify the table in the current documents before quoting it."

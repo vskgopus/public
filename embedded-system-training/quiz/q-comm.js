@@ -342,7 +342,7 @@ window.QUIZ_ADD("comm", [
      "The slave pulls SDA low for the ninth clock pulse of the byte",
      "The slave holds SCL low until the master sends the next byte",
      "The slave sends a CRC byte after the data, which the master checks",
-     "The slave pulls SDA high during the ninth clock pulse"
+     "The slave toggles SDA once between the eighth and ninth clock pulses"
    ],
    "After each 8 bits, the receiver pulls SDA low (ACK) on the ninth clock. A high level (NACK) means no acknowledgement. Masters must handle NACK as a defined error and not just continue."],
   ["Which condition ends an I2C transaction and releases the bus?",
@@ -565,7 +565,7 @@ window.QUIZ_ADD("comm", [
    null,
    [
      "Padding, order and field sizes may change and break compatibility",
-     "`memcpy` is banned in C programs by the common safety standards",
+     "`memcpy` cannot copy a struct that contains arrays or nested structs",
      "Structs cannot be copied by `memcpy` between two different tasks",
      "It makes the compiler insert a checksum into the struct automatically"
    ],
@@ -704,7 +704,7 @@ window.QUIZ_ADD("comm", [
      "Marginal signal or bit timing that only shows up with more traffic",
      "Too many message objects configured in the CAN controller's mailbox set",
      "A watchdog window that is set too short in the CAN controller",
-     "A PWM output on the node that couples noise onto the bus lines"
+     "The controller receive FIFO overflowing, which it flags as a bit error"
    ],
    "Bit errors appear when the node reads a level different from what it sent. Poor termination or timing that is only just acceptable shows up more often with many transitions. Measure the bus with an oscilloscope and check the sampling point configuration."],
   ["What is the effect of mixing nodes with different CAN bit-timing sample points on one bus?",

@@ -749,7 +749,7 @@ window.QUIZ_ADD("mcu", [
    null,
    [
      "Use the temporary high-byte register, or a critical section",
-     "Read the low byte first and then the high byte directly",
+     "Read the high byte first, then the low byte, with no latch",
      "Read it twice and use the second value without comparing",
      "Convert it to `float` before the two bytes are read"
    ],
