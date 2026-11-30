@@ -162,8 +162,8 @@ Prevention:</p>
 call finishes. That means it uses no unprotected static or global state. <code>strtok()</code> is a classic
 non-reentrant function.</p>
 <h3 id="3-5-schedulability-rate-monotonic-scheduling">3.5 Schedulability: rate-monotonic scheduling</h3>
-<p>With fixed priorities and periodic independent tasks, giving <strong>shorter-period tasks higher
-priority</strong> (rate-monotonic) is optimal among fixed-priority schemes. A sufficient (not necessary)
+<p>With fixed priorities and periodic independent tasks whose deadlines equal their periods, giving
+<strong>shorter-period tasks higher priority</strong> (rate-monotonic) is optimal among fixed-priority schemes. A sufficient (not necessary)
 test is:</p>
 <pre><code>U = Σ (Cᵢ / Tᵢ) ≤ n(2^(1/n) − 1)      → about 0.693 for large n
 </code></pre>
@@ -215,7 +215,8 @@ waits, and limited use of caches in critical paths.</li>
 <p>In FreeRTOS, a <strong>binary semaphore used as a lock has no priority inheritance</strong>. Use a mutex.</p>
 <h3 id="4-4-interrupts-and-the-kernel-freertos-on-cortex-m">4.4 Interrupts and the kernel (FreeRTOS on Cortex-M)</h3>
 <p>ISRs that call <code>...FromISR()</code> APIs must run at a priority <strong>logically at or below</strong>
-<code>configMAX_SYSCALL_INTERRUPT_PRIORITY</code>, which on Cortex-M means <em>numerically equal or higher</em>. Higher-urgency
+<code>configMAX_SYSCALL_INTERRUPT_PRIORITY</code> (newer FreeRTOS versions also call it
+<code>configMAX_API_CALL_INTERRUPT_PRIORITY</code>), which on Cortex-M means <em>numerically equal or higher</em>. Higher-urgency
 interrupts may pre-empt the kernel&#39;s critical sections, so they must not call the API at all. Getting this wrong
 corrupts kernel data structures intermittently. Enable <code>configASSERT()</code> during development, because the port
 can check this. Exact macro names vary between ports and versions, so check your port&#39;s documentation.</p>
@@ -272,8 +273,8 @@ be robust (see <a href="05-do178c.html">Module 5</a>).</p>
 <h3 id="4-8-multicore">4.8 Multicore</h3>
 <p>Cores interfere through shared caches, interconnects and memory controllers, so one core&#39;s WCET depends on
 what the others do. Certification guidance for multicore processors in airborne systems started as the
-position paper <strong>CAST-32A</strong> and has since been followed by <strong>EASA AMC 20-193</strong> and <strong>FAA AC 20-193</strong>. Check
-the current status with your certification authority. Expect to identify interference channels, mitigate them
+position paper <strong>CAST-32A</strong>, which has been superseded by <strong>EASA AMC 20-193</strong> (January 2022) and <strong>FAA AC 20-193</strong>
+(January 2024). Check the current status with your certification authority. Expect to identify interference channels, mitigate them
 (for example by cache or bandwidth partitioning) and verify timing under worst-case interference.</p>
 <h3 id="4-9-using-an-rtos-in-a-certified-system">4.9 Using an RTOS in a certified system</h3>
 <ul>

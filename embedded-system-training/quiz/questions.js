@@ -737,7 +737,7 @@ window.QUIZ_QUESTIONS = [
       "None, because verification tools never need qualification"
     ],
     answer: 0,
-    explanation: "Criterion 3 covers verification tools that could only fail to detect an error. Once the output is used to eliminate or reduce other processes, Criterion 2 applies. As I recall DO-330 Table 2-1, that gives TQL-4 at Level A and TQL-5 at Levels B to D, but verify the table in the current DO-330 before quoting it."
+    explanation: "Criterion 3 covers verification tools that could only fail to detect an error. Once the output is used to eliminate or reduce other processes, Criterion 2 applies. In the TQL table in DO-178C section 12.2, as summarised by tool vendors, Criterion 2 gives TQL-4 at Levels A and B and TQL-5 at Levels C and D (DO-330 defines what each TQL requires). Verify the table in the current documents before quoting it."
   },
   {
     id: "d11", module: "do178c", level: "expert",
@@ -815,7 +815,7 @@ window.QUIZ_QUESTIONS = [
       "The test must be discarded, since short-circuit code cannot reach MC/DC"
     ],
     answer: 0,
-    explanation: "With && the right operand isn't evaluated when the left one is FALSE, so B can't influence the outcome in that test. Coverage tools and analyses commonly mark it as 'don't care'. This is also why MISRA C forbids side effects in the right operand."
+    explanation: "With && the right operand isn't evaluated when the left one is FALSE, so B can't influence the outcome in that test. Coverage tools and analyses commonly mark it as 'don't care'. This is also why MISRA C:2012 Rule 13.5 forbids persistent side effects in the right operand (check your edition)."
   },
   {
     id: "v07", module: "mcdc", level: "expert",

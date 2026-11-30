@@ -107,7 +107,7 @@ window.QUIZ_ADD("c", [
      "Cast both values to `int` first so the comparison is exact",
      "Use `!=` and invert the logic, because inequality is always exact"
    ],
-   "Rounding error makes exact equality unreliable after arithmetic. Pick a tolerance that matches the accuracy needed (absolute or relative) and decide what a NaN input means, because every comparison with NaN except `!=` is false. MISRA C has a rule against direct float equality tests."],
+   "Rounding error makes exact equality unreliable after arithmetic. Pick a tolerance that matches the accuracy needed (absolute or relative) and decide what a NaN input means, because every comparison with NaN except `!=` is false. MISRA C:2004 had a rule against equality tests on floats (Rule 13.3), but MISRA C:2012 deliberately dropped it, so check which rules or project standard apply."],
   ["What is the likely failure in this ring buffer used by one producer ISR and one consumer task on a single core?",
    "uint8_t buf[64];\nuint8_t head, tail;   /* not volatile */\nvoid isr(void)   { buf[head] = rx(); head = (head + 1) % 64; }\nint  get(void)   { if (head == tail) return -1; int v = buf[tail]; tail = (tail + 1) % 64; return v; }",
    [

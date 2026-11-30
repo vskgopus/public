@@ -35,12 +35,15 @@ document revision is quoted, check it against the primary source before relying 
 <p>DO-178C, <em>Software Considerations in Airborne Systems and Equipment Certification</em> (RTCA, 2011), gives
 <strong>objectives</strong> for the software life cycle, the <strong>activities</strong> that satisfy them, and the <strong>evidence</strong> (life-cycle
 data) that shows they were satisfied. Certification authorities recognise it as an acceptable means of compliance
-for airborne software. In the US this is through an FAA Advisory Circular (AC 20-115, currently revision D;
-verify the current revision).</p>
+for airborne software. In the US this is through an FAA Advisory Circular (AC 20-115, revision D at the time of
+writing, which recognises DO-178C / ED-12C). In Europe, EASA publishes the equivalent AMC 20-115D. Verify the
+current revision before citing it in a plan.</p>
 <p>DO-178C doesn&#39;t prescribe a language, a tool or a development model. It requires that you <strong>plan</strong> how you&#39;ll meet
 the objectives, <strong>do</strong> what you planned, and <strong>prove</strong> it.</p>
 <h3 id="1-2-where-it-fits">1.2 Where it fits</h3>
-<pre><code>Aircraft / system level        ARP4754A (now ARP4754B) system development,  ARP4761 safety assessment
+<pre><code>Aircraft / system level        ARP4754A/B system development,  ARP4761/ARP4761A safety assessment
+                               (the B and A revisions were published in December 2023; check which one
+                               your authority and customer have accepted)
         │  system requirements allocated to software + software level
         ▼
 Software                       DO-178C  (+ supplements DO-330 tools, DO-331 models,
@@ -321,8 +324,10 @@ CAST-10 discusses this. Agree the interpretation, and how your coverage tool han
 <td>4</td>
 </tr>
 </tbody></table>
-<p>For <strong>N</strong> independent conditions, unique-cause MC/DC needs <strong>at least N+1</strong> tests (the upper bound is commonly
-quoted as 2N). Compare that with <strong>multiple condition coverage</strong>, which tests every combination (2ᴺ). DO-178C
+<p>For <strong>N</strong> independent conditions, unique-cause MC/DC needs <strong>at least N+1</strong> tests (NASA/TM-2001-210876 and the
+NASA Software Engineering Handbook give N+1). A set never needs more than <strong>2N</strong> tests, because each condition
+needs at most one pair of two tests. Masking MC/DC can need fewer tests than unique-cause for some decisions.
+Compare that with <strong>multiple condition coverage</strong>, which tests every combination (2ᴺ). DO-178C
 doesn&#39;t require multiple condition coverage:</p>
 <table>
 <thead>
@@ -578,8 +583,9 @@ use or its environment need a <strong>change impact analysis</strong>.</p>
 <li><strong>Partitioning</strong> (for example ARINC 653) can contain the effects of a lower-level application, but the
 partitioning mechanism itself must be developed and verified at the level of the most critical software it
 protects, and shown to be robust against faults in the partitions (see <a href="04-rtos.html">Module 4</a>).</li>
-<li><strong>Multicore processors</strong> need additional analysis of interference between cores. See CAST-32A and its
-successors, EASA AMC 20-193 and FAA AC 20-193, and agree the approach in the PSAC.</li>
+<li><strong>Multicore processors</strong> need additional analysis of interference between cores. The older position paper
+CAST-32A has been superseded by EASA AMC 20-193 (January 2022) and FAA AC 20-193 (January 2024, substantially
+identical). Agree the approach in the PSAC, and check the current documents.</li>
 </ul>
 <h3 id="4-6-configuration-management-in-practice">4.6 Configuration management in practice</h3>
 <ul>
