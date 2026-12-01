@@ -291,6 +291,7 @@
   var session = null; // { token, username }
 
   function apiBase() { return String(window.QUIZ_API_BASE || "").replace(/\/+$/, ""); }
+  function loginRequired() { return window.QUIZ_LOGIN_REQUIRED !== false; } // false: sign-in switched off in config.js
   function apiConfigured() { var b = apiBase(); return !!b && b.indexOf("REPLACE") === -1; }
 
   function loadToken() {
@@ -424,7 +425,22 @@
   }
 
   // On load: reuse a stored token if the server still accepts it, otherwise show the sign-in screen.
+  function enterOpenMode() {
+    // Sign-in is switched off: no account, no server calls. The learner types a name for the CSV/PDF report.
+    session = null;
+    $("user-bar").hidden = true;
+    $("my-results-section").hidden = true;
+    var n = $("learner-name");
+    n.readOnly = false;
+    n.value = "";
+    $("name-hint").textContent = "Used on the CSV/PDF report. Results are not stored on the server.";
+    $("name-error").textContent = "Enter your name.";
+    updatePoolInfo();
+    show("setup");
+  }
+
   function startSession() {
+    if (!loginRequired()) { enterOpenMode(); return; }
     if (!apiConfigured()) { showLogin(); return; }
     var token = loadToken();
     if (!token) { showLogin(); return; }
@@ -476,6 +492,7 @@
   function saveAttempt() {
     var att = state && state.attempt;
     if (!att || !att.payload || att.saving || att.saved) return; // prevents double submission
+    if (!loginRequired()) { setSaveStatus("Sign-in is switched off, so this result is not stored on the server. Use Download CSV or Print / Save as PDF to keep it.", "", false, false); return; }
     if (!session) { setSaveStatus("Not saved yet. Sign in again to save your result.", "bad", false, true); return; }
     att.saving = true;
     setSaveStatus("Saving result...", "", false, false);

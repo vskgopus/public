@@ -35,7 +35,7 @@
 
     <!-- Setup screen -->
     <section id="screen-setup" class="card" hidden>
-      <div class="user-bar">
+      <div class="user-bar" id="user-bar">
         <span>Signed in as <strong id="user-name"></strong></span>
         <button id="btn-signout" type="button" class="btn small-btn">Sign out</button>
       </div>
@@ -58,9 +58,11 @@
         <button type="submit" class="btn primary">Start quiz</button>
       </form>
 
-      <h2>My results</h2>
-      <button id="btn-my-results" type="button" class="btn" aria-controls="my-results">Show my results</button>
-      <div id="my-results" aria-live="polite"></div>
+      <div id="my-results-section">
+        <h2>My results</h2>
+        <button id="btn-my-results" type="button" class="btn" aria-controls="my-results">Show my results</button>
+        <div id="my-results" aria-live="polite"></div>
+      </div>
     </section>
 
     <!-- Question screen -->
