@@ -31,7 +31,7 @@
   }
 
   function show(screen) {
-    ["setup", "quiz", "results"].forEach(function (s) { $("screen-" + s).hidden = s !== screen; });
+    ["login", "setup", "quiz", "results"].forEach(function (s) { $("screen-" + s).hidden = s !== screen; });
     window.scrollTo(0, 0);
   }
 
@@ -109,6 +109,7 @@
 
       state = {
         name: name,
+        attempt: { payload: null, saving: false, saved: false },
         moduleKey: $("module-select").value,
         levelKey: "expert",
         questions: pool.map(function (q) { return { src: q, order: shuffle([0, 1, 2, 3]) }; }),
@@ -179,6 +180,8 @@
       state.finishedAt = new Date();
       renderResults();
       show("results");
+      state.attempt.payload = buildPayload();
+      saveAttempt();
     });
   }
 
@@ -279,9 +282,274 @@
     $("btn-csv").addEventListener("click", downloadCsv);
     $("btn-print").addEventListener("click", function () { window.print(); });
     $("btn-retake").addEventListener("click", function () { updatePoolInfo(); show("setup"); });
+    $("btn-save-retry").addEventListener("click", saveAttempt);
+    $("btn-save-signin").addEventListener("click", function () { showLogin("Your session expired. Sign in again to save your result."); });
+  }
+
+  /* ---------- Server: session, sign-in, results ---------- */
+  var SESSION_KEY = "est-quiz-session-v1"; // sessionStorage only; holds the bearer token, never the password
+  var session = null; // { token, username }
+
+  function apiBase() { return String(window.QUIZ_API_BASE || "").replace(/\/+$/, ""); }
+  function apiConfigured() { var b = apiBase(); return !!b && b.indexOf("REPLACE") === -1; }
+
+  function loadToken() {
+    try { return window.sessionStorage.getItem(SESSION_KEY) || null; } catch (e) { return null; }
+  }
+  function storeToken(t) {
+    try { window.sessionStorage.setItem(SESSION_KEY, t); } catch (e) { /* storage unavailable: token stays in memory */ }
+  }
+  function clearToken() {
+    try { window.sessionStorage.removeItem(SESSION_KEY); } catch (e) { /* ignore */ }
+  }
+
+  // Resolves { status, data } for any HTTP response; rejects only on network/CORS failure.
+  function api(method, path, body, token) {
+    var headers = { "Accept": "application/json" };
+    if (body !== undefined) headers["Content-Type"] = "application/json";
+    if (token) headers["Authorization"] = "Bearer " + token;
+    return fetch(apiBase() + path, {
+      method: method,
+      headers: headers,
+      body: body !== undefined ? JSON.stringify(body) : undefined,
+      cache: "no-store"
+    }).then(function (res) {
+      return res.json().catch(function () { return null; }).then(function (data) {
+        return { status: res.status, data: data };
+      });
+    });
+  }
+
+  function el(tag, text, cls) {
+    var n = document.createElement(tag);
+    if (text !== undefined && text !== null) n.textContent = String(text);
+    if (cls) n.className = cls;
+    return n;
+  }
+
+  function setLoginError(msg) {
+    var e = $("login-error");
+    e.textContent = msg || "";
+    e.hidden = !msg;
+  }
+
+  function showLogin(message) {
+    session = null;
+    $("login-password").value = "";
+    $("login-info").textContent = "";
+    setLoginError(message || "");
+    $("login-submit").disabled = !apiConfigured();
+    show("login");
+    if (!apiConfigured()) {
+      $("login-config-error").hidden = false;
+      $("login-form").hidden = true;
+      return;
+    }
+    $("login-config-error").hidden = true;
+    $("login-form").hidden = false;
+    $("login-username").focus();
+  }
+
+  function enterApp(sess) {
+    session = sess;
+    $("user-name").textContent = sess.username;
+    $("learner-name").value = sess.username;
+    $("name-error").hidden = true;
+    $("my-results").textContent = "";
+    updatePoolInfo();
+    var a = state && state.attempt;
+    if (a && a.payload && !a.saved && state.finishedAt && a.username === sess.username) {
+      show("results");
+      saveAttempt();
+    } else {
+      show("setup");
+      $("btn-signout").focus();
+    }
+  }
+
+  function signOut() {
+    clearToken();
+    state = null;
+    $("my-results").textContent = "";
+    showLogin("");
+  }
+
+  function initLogin() {
+    $("login-form").addEventListener("submit", function (e) {
+      e.preventDefault();
+      if (!apiConfigured()) { showLogin(); return; }
+      var username = $("login-username").value.trim(), password = $("login-password").value;
+      if (!username || !password) {
+        setLoginError("Enter your username and password.");
+        (username ? $("login-password") : $("login-username")).focus();
+        return;
+      }
+      setLoginError("");
+      $("login-password").value = ""; // never keep the password in the page longer than needed
+      $("login-submit").disabled = true;
+      $("login-info").textContent = "Signing in...";
+      api("POST", "/api/login", { username: username, password: password }).then(function (r) {
+        $("login-submit").disabled = false;
+        $("login-info").textContent = "";
+        if (r.status === 200 && r.data && typeof r.data.token === "string") {
+          var a = state && state.attempt;
+          if (a && a.payload && !a.saved && a.username && a.username !== r.data.username) {
+            setLoginError("Your unsaved result belongs to " + a.username + ". Sign in as that user to save it.");
+            $("login-username").focus();
+            return;
+          }
+          storeToken(r.data.token);
+          enterApp({ token: r.data.token, username: String(r.data.username || username) });
+        } else if (r.status === 401) {
+          setLoginError("Incorrect username or password.");
+          $("login-password").focus();
+        } else if (r.status === 429) {
+          var secs = r.data && Number(r.data.retryAfterSeconds);
+          var mins = secs > 0 ? Math.ceil(secs / 60) : null;
+          setLoginError("Too many failed attempts. This account is locked" +
+            (mins ? ". Try again in about " + mins + " minute" + (mins === 1 ? "" : "s") + "." : ". Try again later."));
+          $("login-username").focus();
+        } else {
+          setLoginError("Sign-in failed (HTTP " + r.status + "). Please try again later.");
+          $("login-username").focus();
+        }
+      }, function () {
+        $("login-submit").disabled = false;
+        $("login-info").textContent = "";
+        setLoginError("Cannot reach the sign-in service. Check your connection and try again.");
+        $("login-username").focus();
+      });
+    });
+    $("btn-signout").addEventListener("click", signOut);
+  }
+
+  // On load: reuse a stored token if the server still accepts it, otherwise show the sign-in screen.
+  function startSession() {
+    if (!apiConfigured()) { showLogin(); return; }
+    var token = loadToken();
+    if (!token) { showLogin(); return; }
+    show("login");
+    $("login-info").textContent = "Checking your session...";
+    $("login-submit").disabled = true;
+    api("GET", "/api/me", undefined, token).then(function (r) {
+      $("login-submit").disabled = false;
+      if (r.status === 200 && r.data && r.data.username) {
+        enterApp({ token: token, username: String(r.data.username) });
+      } else {
+        if (r.status === 401) clearToken();
+        showLogin("");
+      }
+    }, function () {
+      showLogin("Cannot reach the sign-in service. Check your connection and try again.");
+    });
+  }
+
+  /* ---------- Saving a finished attempt ---------- */
+  function buildPayload() {
+    var r = state.result, perModule = {};
+    Object.keys(r.perModule).forEach(function (k) {
+      perModule[k] = { score: r.perModule[k].correct, total: r.perModule[k].total };
+    });
+    state.attempt.username = session ? session.username : null;
+    return {
+      modules: Object.keys(r.perModule),
+      startedAt: state.startedAt.toISOString(),
+      score: r.correct,
+      total: r.total,
+      perModule: perModule,
+      answers: r.rows.map(function (row) {
+        // chosen is already an index into the ORIGINAL options order (the run-time shuffle only affects display)
+        return { id: row.q.id, chosen: row.given === null ? null : row.given, correct: row.ok };
+      })
+    };
+  }
+
+  function setSaveStatus(text, cls, showRetry, showSignin) {
+    var s = $("save-status");
+    s.textContent = text;
+    s.className = "save-status" + (cls ? " " + cls : "");
+    $("save-actions").hidden = !(showRetry || showSignin);
+    $("btn-save-retry").hidden = !showRetry;
+    $("btn-save-signin").hidden = !showSignin;
+  }
+
+  function saveAttempt() {
+    var att = state && state.attempt;
+    if (!att || !att.payload || att.saving || att.saved) return; // prevents double submission
+    if (!session) { setSaveStatus("Not saved yet. Sign in again to save your result.", "bad", false, true); return; }
+    att.saving = true;
+    setSaveStatus("Saving result...", "", false, false);
+    var token = session.token;
+    api("POST", "/api/results", att.payload, token).then(function (r) {
+      att.saving = false;
+      if (r.status === 200 || r.status === 201) {
+        att.saved = true;
+        var when = r.data && r.data.submittedAt ? new Date(r.data.submittedAt) : null;
+        var txt = when && !isNaN(when) ? when.toLocaleString() : new Date().toLocaleString();
+        if (state && state.attempt === att) setSaveStatus("Saved on the server at " + txt, "ok", false, false);
+      } else if (r.status === 401) {
+        clearToken();
+        if (state && state.attempt === att) {
+          setSaveStatus("Your session expired, so the result is not saved yet. Sign in again to save it. Your result stays on this page.", "bad", false, true);
+        }
+      } else if (state && state.attempt === att) {
+        setSaveStatus("Could not save (HTTP " + r.status + ").", "bad", true, false);
+      }
+    }, function () {
+      att.saving = false;
+      if (state && state.attempt === att) setSaveStatus("Could not save (cannot reach the server).", "bad", true, false);
+    });
+  }
+
+  /* ---------- My results ---------- */
+  function initMyResults() {
+    $("btn-my-results").addEventListener("click", function () {
+      var box = $("my-results");
+      if (!session) { showLogin("Sign in to see your results."); return; }
+      box.textContent = "Loading...";
+      api("GET", "/api/results/me", undefined, session.token).then(function (r) {
+        box.textContent = "";
+        if (r.status === 401) { clearToken(); showLogin("Your session expired. Sign in again."); return; }
+        if (r.status !== 200 || !r.data || !Array.isArray(r.data.attempts)) {
+          var p = el("p", "Could not load your results (HTTP " + r.status + "). Try again.", "error");
+          p.setAttribute("role", "alert");
+          box.appendChild(p);
+          return;
+        }
+        var list = r.data.attempts;
+        if (!list.length) { box.appendChild(el("p", "No saved attempts yet.", "muted")); return; }
+        var table = el("table"), head = el("tr");
+        ["Date / time", "Modules", "Score", "Percent", "Result"].forEach(function (h) {
+          var th = el("th", h); th.scope = "col"; head.appendChild(th);
+        });
+        var thead = el("thead"); thead.appendChild(head); table.appendChild(thead);
+        var tbody = el("tbody");
+        list.forEach(function (a) {
+          var tr = el("tr"), when = new Date(a.submittedAt);
+          var mods = (Array.isArray(a.modules) ? a.modules : []).map(function (k) { return MODULES[k] || String(k); }).join(", ");
+          var pct = Number(a.percent);
+          tr.appendChild(el("td", isNaN(when) ? String(a.submittedAt) : when.toLocaleString()));
+          tr.appendChild(el("td", mods));
+          tr.appendChild(el("td", a.score + " / " + a.total));
+          tr.appendChild(el("td", isNaN(pct) ? "" : pct + "%"));
+          tr.appendChild(el("td", a.passed ? "PASSED" : "NOT PASSED", a.passed ? "pass-text" : "fail-text"));
+          tbody.appendChild(tr);
+        });
+        table.appendChild(tbody);
+        box.appendChild(table);
+      }, function () {
+        box.textContent = "";
+        var p = el("p", "Cannot reach the server. Try again.", "error");
+        p.setAttribute("role", "alert");
+        box.appendChild(p);
+      });
+    });
   }
 
   initSetup();
   initQuizNav();
   initResults();
+  initLogin();
+  initMyResults();
+  startSession();
 })();

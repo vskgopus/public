@@ -12,8 +12,33 @@
   </header>
 
   <main id="app">
+    <!-- Sign-in screen -->
+    <section id="screen-login" class="card">
+      <h1>Embedded Systems Expert Quiz</h1>
+      <p class="muted">Sign in to take the quiz. Your trainer gives you a username and password.</p>
+      <p id="login-config-error" class="error" role="alert" hidden>Quiz sign-in is not configured yet. Please tell your trainer.</p>
+      <form id="login-form" novalidate>
+        <label for="login-username">Username</label>
+        <input id="login-username" type="text" autocomplete="username" autocapitalize="none" spellcheck="false" maxlength="64" required>
+
+        <label for="login-password">Password</label>
+        <input id="login-password" type="password" autocomplete="current-password" maxlength="200" required>
+
+        <p id="login-error" class="error" role="alert" hidden></p>
+        <p id="login-info" class="muted small" role="status"></p>
+
+        <p class="muted small">Your username, quiz scores, your answers and the date and time of each attempt are stored so your trainer can review them. Ask your trainer to delete your data.</p>
+
+        <button id="login-submit" type="submit" class="btn primary">Sign in</button>
+      </form>
+    </section>
+
     <!-- Setup screen -->
-    <section id="screen-setup" class="card">
+    <section id="screen-setup" class="card" hidden>
+      <div class="user-bar">
+        <span>Signed in as <strong id="user-name"></strong></span>
+        <button id="btn-signout" type="button" class="btn small-btn">Sign out</button>
+      </div>
       <h1>Embedded Systems Expert Quiz</h1>
       <p class="muted">Expert level, for embedded software engineers with 3+ years of experience. Covers Embedded C, MCU &amp; peripherals, communication protocols, RTOS, DO-178C, and structural coverage with MC/DC.
         Choose a module. Each attempt draws <strong><span id="per-module"></span> questions per module</strong> at random from a much larger bank,
@@ -21,8 +46,9 @@
         Pass mark: <strong><span id="pass-mark"></span>%</strong>.</p>
       <form id="setup-form" novalidate>
         <label for="learner-name">Your name <span class="req">*</span></label>
-        <input id="learner-name" type="text" autocomplete="name" maxlength="80" required>
-        <p id="name-error" class="error" hidden>Please enter your name. It appears on your result report.</p>
+        <p class="muted small" id="name-hint">Taken from your sign-in; used on the CSV/PDF report.</p>
+        <input id="learner-name" type="text" aria-describedby="name-hint" autocomplete="off" maxlength="80" required readonly>
+        <p id="name-error" class="error" hidden>Your sign-in name is missing; sign out and sign in again.</p>
 
         <label for="module-select">Module</label>
         <select id="module-select"></select>
@@ -31,6 +57,10 @@
 
         <button type="submit" class="btn primary">Start quiz</button>
       </form>
+
+      <h2>My results</h2>
+      <button id="btn-my-results" type="button" class="btn" aria-controls="my-results">Show my results</button>
+      <div id="my-results" aria-live="polite"></div>
     </section>
 
     <!-- Question screen -->
@@ -58,6 +88,11 @@
         <tbody id="result-meta"></tbody>
       </table>
       <div id="score-box" class="score-box"></div>
+      <p id="save-status" class="save-status" role="status" aria-live="polite"></p>
+      <div class="nav-row no-print" id="save-actions" hidden>
+        <button id="btn-save-retry" type="button" class="btn primary">Retry</button>
+        <button id="btn-save-signin" type="button" class="btn primary" hidden>Sign in again</button>
+      </div>
       <h2>Score by module</h2>
       <table class="breakdown">
         <thead><tr><th>Module</th><th>Correct</th><th>Score</th></tr></thead>
@@ -70,14 +105,15 @@
       </div>
       <h2>Answer review</h2>
       <ol id="review-list" class="review"></ol>
-      <p class="muted small">This report was generated in the learner's browser and is not stored on a server.
-        It is a self-assessment record, not a verified certificate.</p>
+      <p class="muted small">This report was generated in the learner's browser. Your score and answers are also saved on the
+        training server for your trainer, as shown above. It is a self-assessment record, not a verified certificate.</p>
     </section>
 
     <noscript><p class="card">This quiz needs JavaScript enabled.</p></noscript>
   </main>
   <footer class="site-footer">Copyright &copy; 2026 Gopu Sugumar · Licensed under <a href="../LICENSE">GPL-3.0-or-later</a></footer>
 
+  <script src="config.js"></script>
   <script src="questions.js"></script>
   <script src="q-c.js"></script>
   <script src="q-mcu.js"></script>
