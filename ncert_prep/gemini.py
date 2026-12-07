@@ -29,7 +29,7 @@ class UsageLimit(RuntimeError):
 
 
 class ModelUnavailable(RuntimeError):
-    """This model is overloaded right now, or no longer offered to this key."""
+    """This model did not give usable material (busy, withdrawn, cut off, ...); another model may."""
 
 
 def _error(r: requests.Response) -> tuple[str, str]:
@@ -40,12 +40,26 @@ def _error(r: requests.Response) -> tuple[str, str]:
         return "", r.text[:400]
 
 
+def _quota(error: dict) -> str:
+    """Which quota ran out and how long Google asks to wait, from a 429 error's details."""
+    found = []
+    for d in error.get("details") or []:
+        found += [f"quota {v['quotaId']}" for v in d.get("violations") or [] if v.get("quotaId")]
+        if d.get("retryDelay"):
+            found.append(f"retry after {d['retryDelay']}")
+    return ", ".join(found)
+
+
 def _check(r: requests.Response) -> None:
     if r.ok:
         return
     status, msg = _error(r)
     if r.status_code == 429 or status == "RESOURCE_EXHAUSTED":
-        raise UsageLimit(msg or "rate limit reached")
+        try:
+            quota = _quota(r.json().get("error", {}))
+        except ValueError:
+            quota = ""
+        raise UsageLimit(f"{quota}: {msg}" if quota else msg or "rate limit reached")
     if r.status_code in (400, 401, 403) and re.search(r"api.?key|API_KEY|permission|unauthenticated", msg + status, re.I):
         raise RuntimeError("The Gemini API key was rejected. Check it in Settings "
                            f"(Google said: {msg or status or r.status_code}).")
@@ -95,8 +109,8 @@ def default_model(models: list[dict]) -> dict | None:
     return models[0] if models else None
 
 
-def fallbacks(models: list[dict], current: str, n: int = 2) -> list[dict]:
-    """Other Flash models to try, in preference order, when `current` is busy or unavailable."""
+def fallbacks(models: list[dict], current: str, n: int = 5) -> list[dict]:
+    """Other Flash models to try, in preference order, when `current` fails."""
     return [m for m in models if m["id"] != current and "flash" in m["id"]][:n]
 
 
@@ -214,6 +228,8 @@ def generate(pdf_bytes: bytes, prompt: str, system: str, schema: dict, *, api_ke
         log(f"Sending the chapter PDF ({len(pdf_bytes) / 1e6:.1f} MB) to Google Gemini ({model}){try_note} …")
         try:
             r, sent_at = _post(url, json.dumps(body).encode(), api_key, idle_timeout, progress=progress, cancel=cancel)
+        except requests.exceptions.ReadTimeout:
+            raise ModelUnavailable(f"Google sent nothing for {idle_timeout // 60} minutes")
         except requests.RequestException as e:
             if attempt == attempts:
                 raise RuntimeError(f"Could not reach the Gemini API. Check your internet connection ({e}).")
@@ -239,6 +255,10 @@ def generate(pdf_bytes: bytes, prompt: str, system: str, schema: dict, *, api_ke
         if r.status_code in (400, 413) and re.search(r"too large|size|exceed|pages", _error(r)[1], re.I):
             raise RuntimeError("The chapter is too large for one Gemini request; split chapters into "
                                f"smaller parts in Settings ({_error(r)[1]}).")
+        if not r.ok and r.status_code not in (401, 403, 429) \
+                and not re.search(r"api.?key|API_KEY|permission|unauthenticated", " ".join(_error(r)), re.I):
+            status, msg = _error(r)
+            raise ModelUnavailable(f"Gemini API error {r.status_code} {status}: {msg}")
         _check(r)
         break
     else:
@@ -252,17 +272,17 @@ def generate(pdf_bytes: bytes, prompt: str, system: str, schema: dict, *, api_ke
     if data.get("blockReason"):
         raise RuntimeError(f"Gemini declined this request ({data['blockReason']}).")
     if finish == "MAX_TOKENS":
-        raise RuntimeError("The output was too long for Gemini; split the chapter into smaller parts in Settings.")
+        raise ModelUnavailable("The output was too long for Gemini; split the chapter into smaller parts in Settings.")
     if finish not in ("", "STOP"):
-        raise RuntimeError(f"Gemini stopped early ({finish}). Try again, or split the chapter in Settings.")
+        raise ModelUnavailable(f"Gemini stopped early ({finish}). Try again, or split the chapter in Settings.")
     if not text:
-        raise RuntimeError("Gemini returned no answer. Try again, or split the chapter in Settings.")
+        raise ModelUnavailable("Gemini returned no answer. Try again, or split the chapter in Settings.")
     try:
         result = json.loads(text)
     except ValueError:
-        raise RuntimeError("Gemini returned incomplete material. Try again, or split the chapter in Settings.")
+        raise ModelUnavailable("Gemini returned incomplete material. Try again, or split the chapter in Settings.")
     if not isinstance(result, dict):
-        raise RuntimeError("Gemini returned material in an unexpected shape. Try again.")
+        raise ModelUnavailable("Gemini returned material in an unexpected shape. Try again.")
     return result, f"Gemini {model}: {usage.get('promptTokenCount', '?')} in / {usage.get('candidatesTokenCount', '?')} out tokens"
 
 
@@ -317,14 +337,14 @@ def _read_stream(r, *, progress, log, cancel, idle_timeout: int, started: float 
         if cancel is not None and cancel.is_set():
             raise Cancelled("Stopped.")
         if "timed out" in str(e).lower() or "Read timed out" in str(e):
-            raise RuntimeError(f"Google sent nothing for {idle_timeout // 60} minutes, so the app stopped waiting. "
+            raise ModelUnavailable(f"Google sent nothing for {idle_timeout // 60} minutes, so the app stopped waiting. "
                                "Try again, choose another model in Settings, or split the chapter.")
-        raise RuntimeError(f"The connection to Google dropped while Gemini was answering ({e}). "
+        raise ModelUnavailable(f"The connection to Google dropped while Gemini was answering ({e}). "
                            "Click Prepare again; finished parts are kept.")
     except (requests.exceptions.Timeout, requests.exceptions.ChunkedEncodingError) as e:
         if cancel is not None and cancel.is_set():
             raise Cancelled("Stopped.")
-        raise RuntimeError(f"Google sent nothing for {idle_timeout // 60} minutes, or the connection broke "
+        raise ModelUnavailable(f"Google sent nothing for {idle_timeout // 60} minutes, or the connection broke "
                            f"({type(e).__name__}). Try again, choose another model in Settings, or split the chapter.")
     except (AttributeError, ValueError, OSError):
         if cancel is not None and cancel.is_set():
@@ -357,7 +377,7 @@ def _take(chunk: str, info: dict, usage: dict, pieces: list, state: dict, log, s
         status, msg = str(err.get("status", "")), str(err.get("message", ""))[:300]
         if status == "RESOURCE_EXHAUSTED" or err.get("code") == 429:
             raise UsageLimit(msg or "rate limit reached")
-        raise RuntimeError(f"Gemini reported an error while answering: {status} {msg}")
+        raise ModelUnavailable(f"Gemini reported an error while answering: {status} {msg}")
     block = (data.get("promptFeedback") or {}).get("blockReason")
     if block:
         info["blockReason"] = block

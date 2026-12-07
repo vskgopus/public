@@ -247,7 +247,7 @@ print("OK - rate limit keeps finished parts and resumes")
 
 # --- MAX_TOKENS and safety stops give clear messages
 settings_post({"split_pages": 0})
-stub.script = [answer('{"chap', finish="MAX_TOKENS")]
+stub.script = [answer('{"chap', finish="MAX_TOKENS") for _ in range(3)]   # every model is cut off
 st, _ = run_job(sections=["long_answer"], chapter_from="2", chapter_to="2")
 assert st["status"] == "error" and "split the chapter" in st["error"], st
 stub.script = [Resp(200, {"promptFeedback": {"blockReason": "SAFETY"}})]
@@ -332,7 +332,7 @@ busy = [err(503, "UNAVAILABLE", "This model is currently experiencing high deman
 stub.script = list(busy)
 st, _ = run_job(sections=["key_points"], chapter_from="7", chapter_to="7")
 assert st["status"] == "done", st
-assert any("is not answering" in l and "Trying" in l for l in st["log"]), st["log"]
+assert any("did not give an answer" in l and "Trying" in l for l in st["log"]), st["log"]
 assert any("Tip:" in l for l in st["log"]), st["log"]
 tried = [p["url"].split("/models/")[1].split(":")[0] for p in stub.posts[-3:]]
 assert tried[:2] == ["gemini-2.5-flash"] * 2 and tried[2] != "gemini-2.5-flash", tried
@@ -366,6 +366,35 @@ stub.script = [quota] * 3
 st, _ = run_job(sections=["key_points"], chapter_from="12", chapter_to="12")
 assert st["status"] == "error" and "Gemini usage limit" in st["error"] and "Finished parts are saved" in st["error"], st
 print("OK - a model's used-up quota falls back; all used up is reported as a usage limit")
+
+# --- a cut-off, unreadable or refused-by-this-model answer moves to the next model
+for number, bad in (("3", answer('{"chap', finish="MAX_TOKENS")), ("6", answer("not json")),
+                    ("7", err(400, "INVALID_ARGUMENT", "This model does not support that."))):
+    generator._GEMINI_STANDIN.clear()
+    stub.script = [bad]
+    n = len(stub.posts)
+    st, _ = run_job(sections=["one_mark"], chapter_from=number, chapter_to=number)
+    assert st["status"] == "done" and any("did not give an answer" in l for l in st["log"]), st
+    assert len(stub.posts) == n + 2, stub.posts[n:]
+many = [{"id": f"gemini-{i}-flash"} for i in range(9)]
+assert len(gemini.fallbacks(many, "gemini-0-flash")) == 5
+daily = Resp(429, {"error": {"status": "RESOURCE_EXHAUSTED", "message": "Quota exceeded", "details": [
+    {"violations": [{"quotaId": "RequestsPerDay"}]}, {"retryDelay": "30s"}]}})
+generator._GEMINI_STANDIN.clear()
+stub.script = [daily] * 3
+st, _ = run_job(sections=["one_mark"], chapter_from="8", chapter_to="8")
+assert "quota RequestsPerDay, retry after 30s" in st["error"], st
+print("OK - other failures also fall back, and the quota that ran out is shown")
+
+# --- a failed run offers a prompt for a chat AI, made from the ticked options
+assert "Part 1. One Mark Questions" in st["manual"] and "Part 2." not in st["manual"], st["manual"]
+assert "Chapter 8" in st["manual"] and "Answer Key" in st["manual"] and "{" not in st["manual"], st["manual"]
+text = generator.manual_prompt(["summary_basic", "practice_test"], {"m1": 5, "m2": 0, "m3": 0, "m5": 2, "case": 0},
+                               cls="10", subject="Science", book="Science", ch_from=1, p_from=2, p_to=6)
+assert "exactly: 5 1-mark questions, 2 5-mark questions." in text and "only pages 2 to 6" in text, text
+assert "Part 2. Practice Test" in text and "One Mark Questions" not in text and "{" not in text, text
+assert set(generator.MANUAL["sections"]) == set(generator.SECTIONS)
+print("OK - the prompt to copy follows the ticked options")
 
 # --- the console says which AI is used and what it writes versus what the app does itself
 generator._GEMINI_STANDIN.clear()

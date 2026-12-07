@@ -327,6 +327,12 @@
         <label class="chk"><input type="checkbox" id="follow" checked> Follow new lines</label></div>
       <div id="console" role="log" aria-label="What the app is doing"></div>
       <div id="actions" class="actions"></div>
+      <div id="manual" hidden>
+        <p><strong>Or do it by hand:</strong> attach the chapter PDF in Google AI Mode (or another AI chat), paste this prompt, then copy the answer into a Google Doc and download it as PDF.</p>
+        <p class="hint" id="manualfiles"></p>
+        <textarea id="manualtext" readonly rows="8" aria-label="Prompt to copy" style="width:100%;box-sizing:border-box"></textarea>
+        <button type="button" id="manualcopy">Copy prompt</button>
+      </div>
     </div>
 
     <div class="actionbar"><div class="inner">
@@ -585,7 +591,7 @@ refresh().then(() => { const c = ST.claude, s = ST.settings;
 $("f").onsubmit = async e => {
   e.preventDefault();
   if (!checkSections()) { $("secmsg").scrollIntoView({ block: "center" }); return; }
-  $("go").disabled = true; $("status").hidden = false; $("actions").innerHTML = ""; $("console").innerHTML = ""; $("progress").textContent = "";
+  $("go").disabled = true; $("status").hidden = false; $("actions").innerHTML = ""; $("console").innerHTML = ""; $("progress").textContent = ""; $("manual").hidden = true;
   $("state").innerHTML = '<span class="spinner"></span>Starting…';
   try {
     const j = await post("/api/jobs", { cls: $("cls").value, subject: $("subject").value, book: $("book").value,
@@ -596,6 +602,11 @@ $("f").onsubmit = async e => {
   } catch (err) { fail(err.message); }
 };
 let JOB = null;
+$("manualcopy").onclick = async () => {
+  const t = $("manualtext");
+  try { await navigator.clipboard.writeText(t.value); } catch { t.select(); document.execCommand("copy"); }
+  $("manualcopy").textContent = "Copied";
+};
 $("stop").onclick = async () => { if (!JOB) return; $("stop").disabled = true; await post(`/api/jobs/${JOB}/stop`).catch(() => {}); };
 function fail(msg) { $("state").innerHTML = `<span class="error">${esc(msg)}</span>`; $("go").disabled = false;
   $("stop").hidden = true; $("progress").textContent = ""; }
@@ -613,6 +624,10 @@ async function poll(id) {
   catch (e) { $("progress").textContent = "Lost contact with the app; retrying …"; return setTimeout(() => poll(id), 3000); }
   showConsole(j.log, j.status === "running" || j.status === "queued" ? j.progress : "");
   $("progress").textContent = "";
+  if (j.manual) {
+    $("manualtext").value = j.manual; $("manualcopy").textContent = "Copy prompt"; $("manual").hidden = false;
+    $("manualfiles").textContent = j.chapter_files.length ? `Chapter PDF: ${j.chapter_files.join(", ")}` : "";
+  }
   if (j.status === "error" || j.status === "stopped") return fail(j.error);
   if (j.status === "done") {
     $("state").textContent = `Ready (took ${Math.max(1, Math.round(j.elapsed / 60))} min).`;

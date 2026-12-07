@@ -277,7 +277,10 @@ def create_job():
 
     job_id = uuid.uuid4().hex[:12]
     JOBS[job_id] = {"status": "queued", "log": [], "file": None, "error": None, "started": time.time(),
-                    "progress": "", "cancel": threading.Event()}
+                    "progress": "", "cancel": threading.Event(),
+                    "manual": generator.manual_prompt(sections, counts, cls=cls, subject=subject, book=book["title"],
+                                                      ch_from=ch_from, ch_to=ch_to, p_from=p_from, p_to=p_to),
+                    "chapter_files": [ncert.CACHE_DIR / f"{code}{n:02d}.pdf" for n in range(ch_from, ch_to + 1)]}
     params = dict(cls=cls, subject=subject, book=book, ch_from=ch_from, ch_to=ch_to, p_from=p_from,
                   p_to=p_to, engine=s["engine"], split=s["split_pages"], sections=sections, counts=counts,
                   source=s["chapter_source"] if s["chapter_source"] in ncert.SOURCES else "auto",
@@ -433,7 +436,7 @@ def _run_job(job_id: str, p: dict) -> None:
         log("Stopped. Parts finished before Stop are saved; Prepare continues from them.")
         job.update(status="stopped", error="Stopped. Parts finished before Stop are saved; click Prepare to continue.")
     except gemini.UsageLimit as e:
-        job.update(status="error", error=f"The Gemini usage limit for your key was reached ({str(e)[:160]}). "
+        job.update(status="error", error=f"The Gemini usage limit for your key was reached ({str(e)[:900]}). "
                    "Free keys have per-minute and daily limits. Finished parts are saved: click Prepare again "
                    "after a minute, or after the daily limit resets, and the app will continue where it "
                    "stopped. Ticking fewer sections also helps.")
@@ -469,6 +472,9 @@ def job_status(job_id):
     return jsonify({k: job[k] for k in ("status", "log", "error", "progress")} | {
         "elapsed": int(time.time() - job["started"]),
         "file": job["file"],
+        # for doing it by hand when the run failed
+        "manual": job["manual"] if job["status"] == "error" else None,
+        "chapter_files": [str(f) for f in job["chapter_files"] if f.exists()] if job["status"] == "error" else [],
         "download": f"/api/jobs/{job_id}/pdf" if job["status"] == "done" else None})
 
 

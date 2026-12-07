@@ -336,6 +336,74 @@ def build_prompt(sections: list[str], **fmt) -> str:
     return INTRO.format(**fmt) + items + outro
 
 
+# ------------------------------------------------------------------ prompt to copy by hand
+# Shown when a run fails (e.g. usage limit): the person attaches the chapter PDF to a chat AI such as
+# Google AI Mode and pastes this. It asks for readable text, not the JSON the app uses.
+MANUAL = {
+    "head": "You are an experienced CBSE teacher. Using ONLY the attached NCERT chapter PDF, prepare printable "
+            "exam revision material for CBSE Class {cls}, {subject}, book \"{book}\", {chapter}{pages}. Everything "
+            "must be supported by those pages and use NCERT's terms and examples. Use simple English: short "
+            "sentences, everyday words, one idea per point.\n\nStart with the title: Class {cls} {subject}, "
+            "chapter number and name - Exam Preparation.",
+    "rules": "Rules: use headings and tables. Write formulae with Unicode symbols such as H₂O, x², →, not LaTeX. "
+             "No introduction, closing remarks, links or offers of more help. If it is too long for one reply, "
+             "stop at the end of a part and wait for me to type \"continue\".",
+    "answers": "Put all answers in a separate \"Answer Key\" after the last part.",
+    "sections": {
+        "summary_basic": "Basic Summary Notes\nOne heading for each main topic, with 2 to 5 very short points "
+                         "(main ideas only). After all topics, one table \"Definitions of Terms\": Term | Meaning.",
+        "summary": "Detailed Summary Notes\nExplain every topic and sub-topic in book order as short clear points "
+                   "(definitions, explanations, examples, processes, reasons).",
+        "diagrams": "Diagrams\n2 to 6 simple text diagrams (process flows, cycles or concept maps) using boxes in "
+                    "words and arrows, each with a one-sentence caption.",
+        "figures": "Notes on the Book's Figures\nFor each numbered figure: its number and 1 to 3 points on what it "
+                   "shows and what to remember, draw or label.",
+        "key_points": "Key Points to Remember\nDefinitions, laws, formulae, chemical equations, dates, names, "
+                      "differences, units.",
+        "formulas": "Formula Summary\nTables grouped by topic: Name | Formula | Symbols, units and when to use. "
+                    "Leave this part out if there are no formulas.",
+        "revision_table": "Quick Revision Table\nOne row per topic in book order: Topic | In short (1 or 2 "
+                          "sentences) | Remember (what is most likely to be asked).",
+        "differences": "Differences Tables\n\"Difference between\" tables (3 to 6 rows each) for the pairs students "
+                       "are asked to distinguish.",
+        "one_mark": "One Mark Questions\n30 to 50 questions, numbered, mixing MCQ (4 options), fill in the blanks, "
+                    "true/false (correct the false ones), very short answer and assertion-reason (standard CBSE "
+                    "four options).",
+        "short_answer": "2 and 3 Mark Questions\n15 to 30 questions with model answers (2 marks: 30 to 50 words; "
+                        "3 marks: 50 to 80 words), including the NCERT in-text and exercise questions.",
+        "long_answer": "5 Mark Questions\n6 to 12 questions with complete model answers (120 to 200 words), "
+                       "including the long NCERT exercise questions.",
+        "case_based": "Case-Based Questions\n3 to 5 cases: a passage of 80 to 150 words, then 3 or 4 sub-questions "
+                      "with marks, usually totalling 4.",
+    },
+    "test": "Practice Test\nA question paper with new numbering, with exactly: {list}. Show the marks and the "
+            "total, and give its own answer key after the paper.",
+    "testKinds": {"m1": "1-mark questions", "m2": "2-mark questions", "m3": "3-mark questions",
+                  "m5": "5-mark questions", "case": "case-based questions"},
+}
+
+
+def manual_prompt(selected, counts=None, *, cls, subject, book, ch_from, ch_to=None, p_from=None, p_to=None) -> str:
+    """The text to paste into a chat AI for the ticked options. web/app.js builds the same from data.js."""
+    ch_to = ch_to or ch_from
+    chapter = f"Chapter {ch_from}"
+    if ch_to != ch_from:
+        chapter = f"the attached chapter (one of Chapters {ch_from} to {ch_to})"
+    pages = ""
+    if ch_to == ch_from and (p_from or p_to):
+        pages = f", only pages {p_from or 1} to {p_to or 'the end'} of the PDF"
+    parts = [MANUAL["sections"][k] for k in claude_sections(selected)]
+    if PRACTICE_TEST in selected:
+        counts = counts or PRACTICE_COUNTS
+        wanted = ", ".join(f"{counts[k]} {words}" for k, words in MANUAL["testKinds"].items() if counts.get(k))
+        parts.append(MANUAL["test"].format(list=wanted))
+    rules = MANUAL["rules"]
+    if any(k in QUESTION_SECTIONS for k in selected):
+        rules += " " + MANUAL["answers"]
+    head = MANUAL["head"].format(cls=cls, subject=subject, book=book, chapter=chapter, pages=pages)
+    return "\n\n".join([head] + [f"Part {i}. {text}" for i, text in enumerate(parts, 1)] + [rules])
+
+
 def _client(api_key: str | None = None) -> anthropic.Anthropic:
     return anthropic.Anthropic(api_key=api_key or None, max_retries=4, timeout=1800)
 
@@ -405,7 +473,8 @@ _GEMINI_STANDIN: dict = {}   # chosen model -> (model that answered instead, whe
 
 
 def _via_gemini(pdf_bytes, prompt, schema, api_key, model, output_limit, *, log, progress, cancel):
-    """Gemini with the chosen model; if it is overloaded or withdrawn, try up to two other Flash models.
+    """Gemini with the chosen model; if it fails (busy, withdrawn, out of quota, cut off or
+    unreadable answer, ...), try up to five other Flash models.
     A stand-in that answered in the last 30 minutes is tried first, so later parts don't wait again."""
     import gemini
     queue = [{"id": model, "output_limit": output_limit}]
@@ -422,7 +491,7 @@ def _via_gemini(pdf_bytes, prompt, schema, api_key, model, output_limit, *, log,
         except (gemini.ModelUnavailable, gemini.UsageLimit) as e:
             # Free-tier quotas are counted per model, so another model may still have requests left.
             limited = isinstance(e, gemini.UsageLimit)
-            tried.append(f"{m['id']}: {'usage limit reached' if limited else e}")
+            tried.append(f"{m['id']}: usage limit reached ({str(e)[:160]})" if limited else f"{m['id']}: {e}")
             limits += limited
             if standin and m["id"] == standin[0]["id"]:
                 _GEMINI_STANDIN.pop(model, None)          # the stand-in is busy now too
@@ -430,12 +499,12 @@ def _via_gemini(pdf_bytes, prompt, schema, api_key, model, output_limit, *, log,
                 looked_up = True
                 skip = {m["id"]} | {q["id"] for q in queue}
                 try:
-                    extra = [c for c in gemini.fallbacks(gemini.list_models(api_key), model, n=4) if c["id"] not in skip]
+                    extra = [c for c in gemini.fallbacks(gemini.list_models(api_key), model, n=6) if c["id"] not in skip]
                 except Exception:
                     extra = []
-                queue += extra[:2]
+                queue += extra[:5]
             if queue:
-                why = "has reached your key's usage limit" if limited else f"is not answering ({e})"
+                why = "has reached your key's usage limit" if limited else f"did not give an answer ({e})"
                 log(f"Gemini {m['id']} {why}. Trying {queue[0]['id']} instead …")
             continue
         if m["id"] != model:
@@ -443,9 +512,9 @@ def _via_gemini(pdf_bytes, prompt, schema, api_key, model, output_limit, *, log,
             log(f"Tip: {m['id']} answered while {model} did not. You can choose {m['id']} in Settings → Model.")
         return data, usage
     if limits == len(tried):
-        raise gemini.UsageLimit("every model tried has reached its limit: " + "; ".join(t.split(":")[0] for t in tried))
+        raise gemini.UsageLimit("every model tried has reached its limit: " + "; ".join(tried))
     raise RuntimeError("No Gemini model answered. " + " | ".join(tried)
-                       + " Google says demand spikes are usually temporary: try again later, or choose another model in Settings.")
+                       + " Try again later, choose another model in Settings, or split the chapter.")
 
 
 def generate_chapter(pdf_bytes: bytes, *, cls: str, subject: str, book: str, chapter: int,
