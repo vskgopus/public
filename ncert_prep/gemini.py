@@ -255,7 +255,7 @@ def generate(pdf_bytes: bytes, prompt: str, system: str, schema: dict, *, api_ke
         if r.status_code in (400, 413) and re.search(r"too large|size|exceed|pages", _error(r)[1], re.I):
             raise RuntimeError("The chapter is too large for one Gemini request; split chapters into "
                                f"smaller parts in Settings ({_error(r)[1]}).")
-        if not r.ok and r.status_code not in (401, 403, 429) \
+        if not r.ok and r.status_code not in (401, 403, 404, 429) \
                 and not re.search(r"api.?key|API_KEY|permission|unauthenticated", " ".join(_error(r)), re.I):
             status, msg = _error(r)
             raise ModelUnavailable(f"Gemini API error {r.status_code} {status}: {msg}")

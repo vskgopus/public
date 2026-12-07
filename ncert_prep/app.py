@@ -157,7 +157,7 @@ def describe_ai(s: dict | None = None, sections=None, counts=None) -> list[str]:
     elif s["engine"] == "gemini":
         key = "key saved" if (s["gemini_api_key"] or _env_gemini_key()) else "NO key saved"
         lines = [f"AI: Google Gemini, model {s['gemini_model'] or '(none chosen)'} ({key}); if it is busy or out of "
-                 "quota the app tries up to two other Gemini Flash models."]
+                 "quota the app tries up to five other Gemini Flash models."]
     else:
         key = "key saved" if (s["api_key"] or os.environ.get("ANTHROPIC_API_KEY")) else "NO key saved"
         lines = [f"AI: Claude API (pay per use), model {generator.MODEL} ({key})."]
