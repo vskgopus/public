@@ -187,3 +187,4 @@ ol.keysteps { margin: 0; padding-left: 20px; color: var(--muted); font-size: .8r
   .doc section + section { break-before: page; }
   .doc .cover { min-height: 250mm; }
 }
+#manualtext { width: 100%; box-sizing: border-box; }

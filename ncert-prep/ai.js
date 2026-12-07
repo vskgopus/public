@@ -158,7 +158,8 @@ async function geminiOnce({ pdfBase64, prompt, system, schema, apiKey, model, ou
       continue;
     }
     if (/api.?key|API_KEY|permission|unauthenticated/i.test(msg + status)) throw new Error(`The Gemini API key was rejected (${msg || status}).`);
-    throw new Error(`Gemini API error ${r.status} ${status}: ${msg}`);
+    if (r.status === 401 || r.status === 403 || /too large|size|exceed|pages/i.test(msg)) throw new Error(`Gemini API error ${r.status} ${status}: ${msg}`);
+    throw new ModelUnavailable(`Gemini API error ${r.status} ${status}: ${msg}`);
   }
 }
 
@@ -170,7 +171,7 @@ async function readGemini(r, { log, progress, signal, sent }) {
     let d; try { d = JSON.parse(chunk); } catch { return; }
     if (d.error) {
       if (d.error.status === "RESOURCE_EXHAUSTED" || d.error.code === 429) throw new UsageLimit(d.error.message || "usage limit reached");
-      throw new Error(`Gemini reported an error while answering: ${d.error.status || ""} ${d.error.message || ""}`);
+      throw new ModelUnavailable(`Gemini reported an error while answering: ${d.error.status || ""} ${d.error.message || ""}`);
     }
     if (d.promptFeedback?.blockReason) block = d.promptFeedback.blockReason;
     Object.assign(usage, d.usageMetadata || {});
@@ -200,7 +201,8 @@ async function readGemini(r, { log, progress, signal, sent }) {
     if (buf.trim().startsWith("data: ")) take(buf.trim().slice(6));
   } catch (e) {
     if (signal?.aborted) throw new Stopped("Stopped.");
-    throw e;
+    if (e instanceof UsageLimit || e instanceof ModelUnavailable) throw e;
+    throw new ModelUnavailable(`the connection to Google dropped while Gemini was answering (${e.message})`);
   }
   const info = stopInfo(finish, usage);
   if (block) throw new Error(`Gemini declined this request (${block}).`);
@@ -208,10 +210,10 @@ async function readGemini(r, { log, progress, signal, sent }) {
   // A reply with no text (seen 2026-11-16 as "0 characters") counts as a model that is not answering,
   // so the next model is tried; the reason Google gave is kept in the message.
   if (!text.trim()) throw new ModelUnavailable(`it answered with no text (${info})`);
-  if (finish === "MAX_TOKENS") throw new Error(`The output was too long for Gemini; split the chapter into smaller parts in Settings (${info}).`);
-  if (finish && finish !== "STOP") throw new Error(`Gemini stopped early (${info}). Try again, or split the chapter in Settings.`);
+  if (finish === "MAX_TOKENS") throw new ModelUnavailable(`The output was too long for Gemini; split the chapter into smaller parts in Settings (${info}).`);
+  if (finish && finish !== "STOP") throw new ModelUnavailable(`Gemini stopped early (${info}). Try again, or split the chapter in Settings.`);
   let data;
-  try { data = JSON.parse(text); } catch { throw new Error(`Gemini returned incomplete material (${info}). Try again, or split the chapter in Settings.`); }
+  try { data = JSON.parse(text); } catch { throw new ModelUnavailable(`Gemini returned incomplete material (${info}). Try again, or split the chapter in Settings.`); }
   return { data, usage: `${usage.promptTokenCount ?? "?"} in / ${usage.candidatesTokenCount ?? "?"} out tokens` };
 }
 
@@ -234,8 +236,8 @@ function simplify(schema) {
 const STANDIN_MS = 30 * 60 * 1000;
 let standin = null;
 
-// The chosen model first (or the stand-in, if one answered recently); if a model is busy, withdrawn,
-// out of quota or answers with no text, up to two other Flash models.
+// The chosen model first (or the stand-in, if one answered recently); if a model fails (busy, withdrawn,
+// out of quota, empty, cut off or unreadable answer, ...), up to five other Flash models.
 export async function gemini(opts) {
   const { apiKey, model, log } = opts;
   const queue = [{ id: model, outputLimit: opts.outputLimit || 0 }], tried = [];
@@ -257,17 +259,17 @@ export async function gemini(opts) {
       if (!(e instanceof ModelUnavailable) && !(e instanceof UsageLimit)) throw e;
       if (standin && standin.id === m.id) standin = null;
       limits += e instanceof UsageLimit ? 1 : 0;
-      tried.push(`${m.id}: ${e instanceof UsageLimit ? "usage limit reached" : e.message}`);
+      tried.push(`${m.id}: ${e instanceof UsageLimit ? `usage limit reached (${e.message.slice(0, 160)})` : e.message}`);
       if (!lookedUp) {
         lookedUp = true;
         try {
           const skip = new Set([m.id, ...queue.map(q => q.id)]);
-          queue.push(...(await geminiModels(apiKey)).filter(x => x.id.includes("flash") && !skip.has(x.id)).slice(0, 2));
+          queue.push(...(await geminiModels(apiKey)).filter(x => x.id.includes("flash") && !skip.has(x.id)).slice(0, 5));
         } catch { /* no fallbacks */ }
       }
-      if (queue.length) log(`Gemini ${m.id} ${e instanceof UsageLimit ? "has reached your key's usage limit" : `is not answering (${e.message})`}. Trying ${queue[0].id} instead …`);
+      if (queue.length) log(`Gemini ${m.id} ${e instanceof UsageLimit ? "has reached your key's usage limit" : `did not give an answer (${e.message})`}. Trying ${queue[0].id} instead …`);
     }
   }
-  if (limits === tried.length) throw new UsageLimit(`every model tried has reached its limit: ${tried.map(t => t.split(":")[0]).join(", ")}`);
-  throw new Error(`No Gemini model answered. ${tried.join(" | ")}. Google says demand spikes are usually temporary: try again later, or choose another model in Settings.`);
+  if (limits === tried.length) throw new UsageLimit(`every model tried has reached its limit: ${tried.join("; ")}`);
+  throw new Error(`No Gemini model answered. ${tried.join(" | ")}. Try again later, choose another model in Settings, or split the chapter.`);
 }

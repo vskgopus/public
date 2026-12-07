@@ -234,6 +234,23 @@ const fmt = (tpl, v) => tpl.replace(/\{(\w+)\}/g, (_, k) => v[k] ?? "");
 
 const DONE = new Map();   // finished chapters of this tab, so a retry after an error or Stop does not ask the AI again
 let running = null;
+
+// Prompt to paste into a chat AI when a run fails; same text as manual_prompt() in generator.py.
+function manualPrompt(options, testCounts, { cls, subject, book, from, to, pf, pt }) {
+  const M = DATA.manual, fill = (s, v) => s.replace(/\{(\w+)\}/g, (_, k) => v[k]);
+  const chapter = from === to ? `Chapter ${from}` : `the attached chapter (one of Chapters ${from} to ${to})`;
+  const pages = from === to && (pf || pt) ? `, only pages ${pf || 1} to ${pt || "the end"} of the PDF` : "";
+  const parts = DATA.order.filter(k => options.includes(k)).map(k => M.sections[k]);
+  if (options.includes(DATA.practiceTest))
+    parts.push(fill(M.test, { list: Object.entries(M.testKinds).filter(([k]) => testCounts[k]).map(([k, words]) => `${testCounts[k]} ${words}`).join(", ") }));
+  const rules = M.rules + (options.some(k => DATA.questionSections.includes(k)) ? ` ${M.answers}` : "");
+  return [fill(M.head, { cls, subject, book, chapter, pages }), ...parts.map((t, i) => `Part ${i + 1}. ${t}`), rules].join("\n\n");
+}
+$("manualcopy").onclick = async () => {
+  const t = $("manualtext");
+  try { await navigator.clipboard.writeText(t.value); } catch { t.select(); document.execCommand("copy"); }
+  $("manualcopy").textContent = "Copied";
+};
 $("stop").onclick = () => { running?.abort(); $("stop").disabled = true; };
 function finish(msg, ok) {
   running = null; live = ""; show();
@@ -265,7 +282,7 @@ $("f").onsubmit = async e => {
   const items = keys.map((k, i) => `${i + 1}. ${DATA.sections[k].prompt}`).join("\n");
   const outro = keys.some(k => DATA.questionSections.includes(k)) ? DATA.outro : "";
 
-  lines.length = 0; live = ""; $("status").hidden = false; $("actions").innerHTML = ""; $("doc").hidden = true;
+  lines.length = 0; live = ""; $("status").hidden = false; $("actions").innerHTML = ""; $("doc").hidden = true; $("manual").hidden = true;
   $("go").disabled = true; $("stop").hidden = false; $("stop").disabled = false;
   const t0 = Date.now();
   const ticker = setInterval(() => { const s = Math.floor((Date.now() - t0) / 1000); $("state").innerHTML = `<span class="spinner"></span>Working… ${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`; }, 1000);
@@ -340,6 +357,9 @@ $("f").onsubmit = async e => {
     const msg = err instanceof UsageLimit ? `Usage limit reached: ${err.message} Try again later, or choose another model in Settings.` : err.message;
     log(`Error: ${msg}`);
     finish(msg, false);
+    $("manualtext").value = manualPrompt(options, testCounts, { cls: clsLabel(cls).replace(/^Class /, ""), subject, book: b[1],
+      from: ns[0], to: ns[ns.length - 1], pf: ns.length === 1 ? +$("pf").value : 0, pt: ns.length === 1 ? +$("pt").value : 0 });
+    $("manualcopy").textContent = "Copy prompt"; $("manual").hidden = false;
   }
 };
 

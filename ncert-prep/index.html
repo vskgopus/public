@@ -100,6 +100,12 @@
       <div class="consolehead"><span>What the app is doing</span></div>
       <div id="console" role="log" aria-label="What the app is doing"></div>
       <div class="actions" id="actions"></div>
+      <div id="manual" hidden>
+        <p><strong>Or do it by hand:</strong> attach the downloaded chapter PDF in Google AI Mode (or another AI chat), paste this prompt, then copy the answer into a Google Doc and download it as PDF.</p>
+        <p class="hint" id="manualfiles"></p>
+        <textarea id="manualtext" readonly rows="8" aria-label="Prompt to copy"></textarea>
+        <button type="button" id="manualcopy">Copy prompt</button>
+      </div>
     </div>
 
     <div class="actionbar"><div class="inner"><button id="go" type="submit">Prepare exam material</button></div></div>
