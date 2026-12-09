@@ -1,1 +1,0 @@
-function g(e,t,m,o=[]){return new Promise((a,n)=>{e.onmessage=r=>{const s=r.data;s.type==="progress"||(e.terminate(),s.type==="done"?a(s.result):n(new Error(s.message)))},e.onerror=r=>{e.terminate(),n(new Error(r.message))},e.postMessage(t,o)})}export{g as r};
