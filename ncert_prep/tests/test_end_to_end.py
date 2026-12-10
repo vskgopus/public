@@ -195,6 +195,7 @@ pages = [p.extract_text().strip() for p in PdfReader(pdf).pages]
 assert text.index("Summary Notes (Basic)") < text.index("Summary Notes (Detailed)"), "basic summary first"
 import re  # noqa: E402
 import about  # noqa: E402
+assert f"© {about.YEAR} {about.AUTHOR}" in about.FOOTER and "Not affiliated with NCERT" in about.FOOTER
 assert all(about.FOOTER in t for t in pages), "faint footer line on every page, cover included"
 css = Path(__file__).resolve().parents[2] / "web" / "style.css"   # absent in the public desktop-only copy
 assert not css.exists() or about.FOOTER in css.read_text(encoding="utf-8"), "browser print footer matches about.FOOTER"

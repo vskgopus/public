@@ -10,7 +10,8 @@ LICENSE_NAME = "GNU General Public License, version 3 or later"
 LICENSE_URL = "https://www.gnu.org/licenses/gpl-3.0.html"
 REPO_URL = "https://github.com/vskgopus/ncert-prep"
 # Faint line at the foot of every printed page. web/style.css repeats it (@bottom-center).
-FOOTER = f"Made with {NAME} by {AUTHOR} · Textbook content and figures © NCERT · For personal study"
+FOOTER = (f"Made with {NAME} (© {YEAR} {AUTHOR}) · Not affiliated with NCERT · "
+          "Textbook content and figures © NCERT · For personal study")
 
 
 def info() -> dict:
