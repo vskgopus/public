@@ -1,4 +1,4 @@
-// NCERT Exam Prep in the browser: choose a chapter, download it from NCERT, hand the file to the
+// NCERTNotezo in the browser: choose a chapter, download it from NCERT, hand the file to the
 // page, and the AI (the user's own Claude API key or Gemini key) writes the material, which the
 // browser prints or saves as a PDF. Nothing is sent anywhere except to the chosen AI.
 import { DATA } from "./data.js";

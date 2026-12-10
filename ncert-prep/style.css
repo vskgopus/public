@@ -1,4 +1,4 @@
-/* NCERT Exam Prep (browser version). Same look as the desktop app; print rules at the end. */
+/* NCERTNotezo (browser version). Same look as the desktop app; print rules at the end. */
 :root {
   --bg: #eef1f8; --bg2: #e6ebf6; --card: #ffffff; --ink: #141a2b; --muted: #5f6b80; --line: #e2e7f0;
   --accent: #3b5bdb; --soft: #eef2ff; --chip: #f4f6fb; --ok: #0c8a5b; --warn: #b26a00; --err: #c92a2a;
@@ -179,7 +179,9 @@ ol.keysteps { margin: 0; padding-left: 20px; color: var(--muted); font-size: .8r
 .doc .keep { break-inside: avoid; }
 
 @media print {
-  @page { size: A4; margin: 14mm 15mm 16mm; }
+  @page { size: A4; margin: 14mm 15mm 16mm;
+    @bottom-center { content: "Made with NCERTNotezo by Gopu Sugumar · Textbook content and figures © NCERT · For personal study";
+      font: 7pt system-ui, sans-serif; color: #d0d4da; } }
   body { background: #fff; }
   .noprint, .actionbar { display: none !important; }
   .doc { display: block !important; max-width: none; margin: 0; padding: 0; }

@@ -1,4 +1,4 @@
-# NCERT Exam Prep (browser version)
+# NCERTNotezo (browser version)
 
 Use it here: https://vskgopus.github.io/public/ncert-prep/
 
