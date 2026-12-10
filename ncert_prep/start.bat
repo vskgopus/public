@@ -1,5 +1,5 @@
 @echo off
-rem Start NCERT Exam Prep (Windows). Run install.bat once first.
+rem Start NCERTNotezo (Windows). Run install.bat once first.
 cd /d "%~dp0"
 if not exist ".venv\Scripts\pythonw.exe" (
   echo Run install.bat first.

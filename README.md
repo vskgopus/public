@@ -4,7 +4,7 @@ For Public Data
 ---
 Copyright (C) 2026 Gopu Sugumar. Licensed under the GNU General Public License v3.0 (see `LICENSE`).
 
-## NCERT Exam Prep
+## NCERTNotezo
 
 [`ncert_prep/`](ncert_prep/README.md) is a desktop app (Ubuntu/Linux and Windows) that makes printable CBSE
 exam-preparation PDFs from official NCERT textbooks. Tick what to include: summary notes, explanation
@@ -16,7 +16,7 @@ Google Gemini (your own Gemini API key; a free key works). Install on Ubuntu wit
 curl -fsSL https://raw.githubusercontent.com/vskgopus/public/ncert-prep/ncert_prep/setup.sh | bash
 ```
 
-It installs to `~/ncert-app` and adds "NCERT Exam Prep" to the app menu. Run the same command again to
+It installs to `~/ncert-app` and adds "NCERTNotezo" to the app menu. Run the same command again to
 update; your login, settings and PDFs are kept.
 
 On Windows, download <https://github.com/vskgopus/public/archive/refs/heads/ncert-prep.zip>, unzip it, and in the

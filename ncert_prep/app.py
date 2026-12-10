@@ -1,4 +1,4 @@
-"""NCERT Exam Prep - local web app (started by launcher.py, or `python app.py`).
+"""NCERTNotezo - local web app (started by launcher.py, or `python app.py`).
 
 Pick class / subject / book / chapters; chapters are downloaded from ncert.nic.in, the AI
 writes notes and question banks, and a printable PDF is produced. The AI is Claude, through

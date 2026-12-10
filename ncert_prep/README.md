@@ -1,4 +1,4 @@
-# NCERT Exam Prep
+# NCERTNotezo
 
 A desktop app for CBSE students and teachers (Ubuntu/Linux and Windows). Choose a **class,
 subject, book, chapters and (optionally) pages**. The app downloads the chapters from the
@@ -83,10 +83,10 @@ cd ~/ncert-app/ncert_prep && ASSUME_YES=1 bash install.sh
 
 The installer:
 - installs the Python packages into `ncert_prep/.venv`
-- adds **NCERT Exam Prep** to the app menu and desktop
+- adds **NCERTNotezo** to the app menu and desktop
 - offers to install Claude Code (needed only for Claude login)
 
-Then open **NCERT Exam Prep** from the app menu, or run `./ncert-prep.sh`. Python 3.10+ is
+Then open **NCERTNotezo** from the app menu, or run `./ncert-prep.sh`. Python 3.10+ is
 needed (Ubuntu 22.04 and later have it). If the installer says the `venv` module is missing,
 it offers to run `sudo apt install python3-venv` for you.
 
@@ -96,7 +96,7 @@ it offers to run `sudo apt install python3-venv` for you.
 2. In the `ncert_prep` folder, double-click **`install.bat`**. It checks for Python (offering
    to install it), installs the packages, creates Desktop and Start-menu shortcuts, and offers
    to install Claude Code.
-3. Open **NCERT Exam Prep** from the desktop.
+3. Open **NCERTNotezo** from the desktop.
 
 ## First start
 

@@ -20,6 +20,7 @@ from reportlab.pdfbase.ttfonts import TTFont
 from reportlab.platypus import (CondPageBreak, Image, KeepTogether, PageBreak, Paragraph,
                                 SimpleDocTemplate, Spacer, Table, TableStyle)
 
+import about
 import generator
 
 HERE = Path(__file__).resolve().parent
@@ -570,6 +571,13 @@ def render_pdf(meta: dict, chapters: list[dict], out_path: str | Path, sections=
     title = f"Class {meta['cls']} {meta['subject']}"
     book_part = "" if meta["book"].strip().lower() == meta["subject"].strip().lower() else f" - {meta['book']}"
 
+    def watermark(canvas, doc):
+        canvas.saveState()
+        canvas.setFont(FONT, 7)
+        canvas.setFillColor(colors.HexColor("#d0d4da"))
+        canvas.drawCentredString(A4[0] / 2, 6 * mm, about.FOOTER)
+        canvas.restoreState()
+
     def on_page(canvas, doc):
         canvas.saveState()
         canvas.setFont(FONT, 8)
@@ -579,11 +587,12 @@ def render_pdf(meta: dict, chapters: list[dict], out_path: str | Path, sections=
         canvas.setStrokeColor(colors.HexColor("#cbd2d9"))
         canvas.line(15 * mm, 13 * mm, A4[0] - 15 * mm, 13 * mm)
         canvas.restoreState()
+        watermark(canvas, doc)
 
     doc = SimpleDocTemplate(str(out_path), pagesize=A4, leftMargin=15 * mm, rightMargin=15 * mm,
                             topMargin=14 * mm, bottomMargin=18 * mm,
                             title=f"{title}{book_part} - Exam Preparation",
-                            author="NCERT Exam Prep", subject="CBSE exam preparation notes")
+                            author=about.NAME, subject="CBSE exam preparation notes")
 
     ch_list = ", ".join(f"Ch {c['number']}: {c['chapter_title']}" for c in chapters)
     contents = [generator.SECTIONS[k]["label"] for k in sections] + (["Practice test with answer key"] if practice else [])
@@ -608,5 +617,5 @@ def render_pdf(meta: dict, chapters: list[dict], out_path: str | Path, sections=
             flow += [PageBreak()] + _chapter_flow(ch, meta, sections)
     if practice:
         flow += _practice_flow(chapters, test_counts)
-    doc.build(flow, onLaterPages=on_page)
+    doc.build(flow, onFirstPage=watermark, onLaterPages=on_page)
     return out_path

@@ -1,4 +1,4 @@
-"""Start NCERT Exam Prep as a desktop app.
+"""Start NCERTNotezo as a desktop app.
 
 Starts the local server on this computer only (127.0.0.1) and opens it in an app-style
 browser window (Chrome / Chromium / Edge in --app mode, or the default browser).
@@ -140,12 +140,12 @@ def main() -> None:
             open_window(inst["url"])
             return
         if inst["busy"]:
-            print("An older copy of NCERT Exam Prep is still preparing a PDF, so it was left running. "
+            print("An older copy of NCERTNotezo is still preparing a PDF, so it was left running. "
                   "Start the app again after it finishes (or press Quit app) to use the updated version.",
                   flush=True)
             open_window(inst["url"])
             return
-        print("An older copy of NCERT Exam Prep is running; stopping it to start the updated version …", flush=True)
+        print("An older copy of NCERTNotezo is running; stopping it to start the updated version …", flush=True)
         if not stop_instance(inst):
             print("Could not stop the older copy; opening it instead. Use Quit app in Settings, then start "
                   "the app again.", flush=True)
@@ -166,7 +166,7 @@ def main() -> None:
         json.dump({"url": url, "pid": os.getpid(), "token": webapp.TOKEN, "version": webapp.VERSION}, f)
     if hasattr(signal, "SIGTERM"):   # ending this process (e.g. by a newer launcher) shuts down cleanly
         signal.signal(signal.SIGTERM, lambda *_: webapp.shutdown_event.set())
-    print(f"NCERT Exam Prep is running at {url}  (close with the Quit button or Ctrl+C)")
+    print(f"NCERTNotezo is running at {url}  (close with the Quit button or Ctrl+C)")
     for line in webapp.describe_ai():
         print(line, flush=True)
     print("Each job prints here what the AI writes and what the app does itself.", flush=True)

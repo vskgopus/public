@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# NCERT Exam Prep - installer for Ubuntu / Debian / other Linux desktops.
+# NCERTNotezo - installer for Ubuntu / Debian / other Linux desktops.
 # Run from this folder:   bash install.sh
 # Unattended (answers yes to every question):   ASSUME_YES=1 bash install.sh
 set -euo pipefail
@@ -40,7 +40,7 @@ mkdir -p "$(dirname "$DESKTOP_FILE")"
 cat > "$DESKTOP_FILE" <<EOF
 [Desktop Entry]
 Type=Application
-Name=NCERT Exam Prep
+Name=NCERTNotezo
 Comment=Printable CBSE notes and question banks from NCERT textbooks
 Exec="$APP_DIR/ncert-prep.sh"
 Icon=$APP_DIR/assets/icon.png
@@ -52,9 +52,9 @@ DESK="$(xdg-user-dir DESKTOP 2>/dev/null || echo "$HOME/Desktop")"
 if [[ -d "$DESK" ]]; then
   cp "$DESKTOP_FILE" "$DESK/" && chmod +x "$DESK/ncert-prep.desktop"
   gio set "$DESK/ncert-prep.desktop" metadata::trusted true 2>/dev/null || true
-  echo "Added 'NCERT Exam Prep' to the app menu and the desktop."
+  echo "Added 'NCERTNotezo' to the app menu and the desktop."
 else
-  echo "Added 'NCERT Exam Prep' to the app menu."
+  echo "Added 'NCERTNotezo' to the app menu."
 fi
 
 say "Checking Claude Code (needed only for the 'Claude login' option)"
@@ -69,5 +69,5 @@ else
 fi
 
 say "Done"
-echo "Open 'NCERT Exam Prep' from the app menu or desktop (or run ./ncert-prep.sh)."
+echo "Open 'NCERTNotezo' from the app menu or desktop (or run ./ncert-prep.sh)."
 echo "On first start, the Settings panel lets you log in with Claude or enter an API key."

@@ -1,4 +1,4 @@
-"""Build the no-install "NCERT Exam Prep" page for claude.ai (pro/artifact.html) and its local copy (pro/index.html).
+"""Build the no-install "NCERTNotezo" page for claude.ai (pro/artifact.html) and its local copy (pro/index.html).
 
 The page writes the material itself with the viewer's own Claude account (the claude.ai page capability
 "sample"), so it uses the same prompts, schemas and catalogue as the apps (web/data.js, generated from

@@ -92,7 +92,7 @@ def run_job(**extra):
 # --- security guard
 assert client.post("/api/quit", base_url=BASE).status_code == 403, "POST without token must be refused"
 assert client.get("/", base_url="http://evil.example/").status_code == 403, "foreign Host must be refused"
-assert b"NCERT Exam Prep" in client.get("/", base_url=BASE).data
+assert b"NCERTNotezo" in client.get("/", base_url=BASE).data
 _page = client.get("/", base_url=BASE).data
 assert b'id="getgemkey" href="https://aistudio.google.com/apikey" target="_blank" rel="noopener"' in _page, "Gemini key button"
 assert _page.count(b'<li>') >= 4 and b"Get a free Gemini key" in _page, "Gemini key steps"
@@ -194,8 +194,13 @@ import pdf_render  # noqa: E402
 pages = [p.extract_text().strip() for p in PdfReader(pdf).pages]
 assert text.index("Summary Notes (Basic)") < text.index("Summary Notes (Detailed)"), "basic summary first"
 import re  # noqa: E402
+import about  # noqa: E402
+assert all(about.FOOTER in t for t in pages), "faint footer line on every page, cover included"
+css = Path(__file__).resolve().parents[2] / "web" / "style.css"   # absent in the public desktop-only copy
+assert not css.exists() or about.FOOTER in css.read_text(encoding="utf-8"), "browser print footer matches about.FOOTER"
+print("OK - faint footer line on every page")
 # The page footer ("... - Exam Preparation", "Page N") is drawn first, so skip it to get the first body line.
-firsts = [next((x for x in t.split("\n") if "Exam Preparation" not in x and not re.fullmatch(r"Page \d+", x.strip())), "")
+firsts = [next((x for x in t.split("\n") if "Exam Preparation" not in x and "Made with" not in x and not re.fullmatch(r"Page \d+", x.strip())), "")
           for t in pages]
 for heading in ("One Mark Questions", "Short Answer Questions", "Long Answer Questions", "Case-Based Questions"):
     assert any(heading in l for l in firsts), (heading + " begins at the top of a page", firsts)

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Download (or update) NCERT Exam Prep from GitHub, install it, and add the desktop shortcut.
+# Download (or update) NCERTNotezo from GitHub, install it, and add the desktop shortcut.
 # No GitHub login needed. Run it again any time to update.
 #
 #   curl -fsSL https://raw.githubusercontent.com/vskgopus/public/ncert-prep/ncert_prep/setup.sh | bash
@@ -30,4 +30,4 @@ fi
 cd "$DIR/ncert_prep"
 ASSUME_YES=1 bash install.sh </dev/null
 echo
-echo "Ready: open 'NCERT Exam Prep' from your desktop or app menu."
+echo "Ready: open 'NCERTNotezo' from your desktop or app menu."

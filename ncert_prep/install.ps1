@@ -1,4 +1,4 @@
-# NCERT Exam Prep - installer for Windows 10/11. Started by install.bat.
+# NCERTNotezo - installer for Windows 10/11. Started by install.bat.
 $ErrorActionPreference = "Stop"
 $AppDir = Split-Path -Parent $MyInvocation.MyCommand.Path
 Set-Location $AppDir
@@ -37,7 +37,8 @@ $targets = @(
     (Join-Path ([Environment]::GetFolderPath("StartMenu")) "Programs")
 )
 foreach ($dir in $targets) {
-    $lnk = $shell.CreateShortcut((Join-Path $dir "NCERT Exam Prep.lnk"))
+    Remove-Item (Join-Path $dir "NCERT Exam Prep.lnk") -ErrorAction SilentlyContinue
+    $lnk = $shell.CreateShortcut((Join-Path $dir "NCERTNotezo.lnk"))
     $lnk.TargetPath = Join-Path $AppDir ".venv\Scripts\pythonw.exe"
     $lnk.Arguments = "`"$(Join-Path $AppDir 'launcher.py')`""
     $lnk.WorkingDirectory = $AppDir
@@ -45,7 +46,7 @@ foreach ($dir in $targets) {
     $lnk.Description = "Printable CBSE notes and question banks from NCERT textbooks"
     $lnk.Save()
 }
-Write-Host "Added 'NCERT Exam Prep' to the desktop and the Start menu."
+Write-Host "Added 'NCERTNotezo' to the desktop and the Start menu."
 
 Say "Checking Claude Code (needed only for the 'Claude login' option)"
 if (Get-Command claude -ErrorAction SilentlyContinue) {
@@ -58,6 +59,6 @@ if (Get-Command claude -ErrorAction SilentlyContinue) {
 }
 
 Say "Done"
-Write-Host "Open 'NCERT Exam Prep' from the desktop or Start menu."
+Write-Host "Open 'NCERTNotezo' from the desktop or Start menu."
 Write-Host "On first start, the Settings panel lets you log in with Claude or enter an API key."
 Read-Host "Press Enter to close"
