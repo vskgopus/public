@@ -237,7 +237,8 @@ const STANDIN_MS = 30 * 60 * 1000;
 let standin = null;
 
 // The chosen model first (or the stand-in, if one answered recently); if a model fails (busy, withdrawn,
-// out of quota, empty, cut off or unreadable answer, ...), up to five other Flash models.
+// out of quota, empty, cut off or unreadable answer, ...), every other model the key lists, one by one
+// (Flash models first).
 export async function gemini(opts) {
   const { apiKey, model, log } = opts;
   const queue = [{ id: model, outputLimit: opts.outputLimit || 0 }], tried = [];
@@ -264,7 +265,8 @@ export async function gemini(opts) {
         lookedUp = true;
         try {
           const skip = new Set([m.id, ...queue.map(q => q.id)]);
-          queue.push(...(await geminiModels(apiKey)).filter(x => x.id.includes("flash") && !skip.has(x.id)).slice(0, 5));
+          const others = (await geminiModels(apiKey)).filter(x => !skip.has(x.id));
+          queue.push(...others.sort((a, b) => !a.id.includes("flash") - !b.id.includes("flash")));
         } catch { /* no fallbacks */ }
       }
       if (queue.length) log(`Gemini ${m.id} ${e instanceof UsageLimit ? "has reached your key's usage limit" : `did not give an answer (${e.message})`}. Trying ${queue[0].id} instead …`);
