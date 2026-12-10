@@ -474,7 +474,7 @@ _GEMINI_STANDIN: dict = {}   # chosen model -> (model that answered instead, whe
 
 def _via_gemini(pdf_bytes, prompt, schema, api_key, model, output_limit, *, log, progress, cancel):
     """Gemini with the chosen model; if it fails (busy, withdrawn, out of quota, cut off or
-    unreadable answer, ...), try up to five other Flash models.
+    unreadable answer, ...), try every other model the key lists, one by one (Flash models first).
     A stand-in that answered in the last 30 minutes is tried first, so later parts don't wait again."""
     import gemini
     queue = [{"id": model, "output_limit": output_limit}]
@@ -495,14 +495,14 @@ def _via_gemini(pdf_bytes, prompt, schema, api_key, model, output_limit, *, log,
             limits += limited
             if standin and m["id"] == standin[0]["id"]:
                 _GEMINI_STANDIN.pop(model, None)          # the stand-in is busy now too
-            if not looked_up:                              # find other Flash models to try, once
+            if not looked_up:                              # find the other models to try, once
                 looked_up = True
                 skip = {m["id"]} | {q["id"] for q in queue}
                 try:
-                    extra = [c for c in gemini.fallbacks(gemini.list_models(api_key), model, n=6) if c["id"] not in skip]
+                    extra = [c for c in gemini.fallbacks(gemini.list_models(api_key), model) if c["id"] not in skip]
                 except Exception:
                     extra = []
-                queue += extra[:5]
+                queue += extra
             if queue:
                 why = "has reached your key's usage limit" if limited else f"did not give an answer ({e})"
                 log(f"Gemini {m['id']} {why}. Trying {queue[0]['id']} instead …")

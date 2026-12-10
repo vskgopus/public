@@ -242,12 +242,12 @@ stub.post = orig_post
 st, _ = run_job(sections=["summary", "one_mark"])
 assert st["status"] == "done", st
 assert sum("saved earlier" in l for l in st["log"]) == 1, st["log"]
-assert len(stub.posts) == n + 5, "first part + limited part (3 models), then only the missing part again"
+assert len(stub.posts) == n + 6, "first part + limited part (4 models), then only the missing part again"
 print("OK - rate limit keeps finished parts and resumes")
 
 # --- MAX_TOKENS and safety stops give clear messages
 settings_post({"split_pages": 0})
-stub.script = [answer('{"chap', finish="MAX_TOKENS") for _ in range(3)]   # every model is cut off
+stub.script = [answer('{"chap', finish="MAX_TOKENS") for _ in range(4)]   # every model is cut off
 st, _ = run_job(sections=["long_answer"], chapter_from="2", chapter_to="2")
 assert st["status"] == "error" and "split the chapter" in st["error"], st
 stub.script = [Resp(200, {"promptFeedback": {"blockReason": "SAFETY"}})]
@@ -265,7 +265,7 @@ assert any("Google is busy (HTTP 503" in l for l in st["log"]), st["log"]
 # --- a stream error object (quota) during the answer is a usage limit
 generator._GEMINI_STANDIN.clear()
 stub.script = [Resp(200, None, [{"error": {"code": 429, "status": "RESOURCE_EXHAUSTED", "message": "Quota exceeded"}}])
-               for _ in range(3)]   # the chosen model and both fallbacks
+               for _ in range(4)]   # the chosen model and all three others
 st, _ = run_job(sections=["key_points"], chapter_from="4", chapter_to="4")
 assert st["status"] == "error" and "Gemini usage limit" in st["error"], st
 
@@ -327,7 +327,7 @@ data, _ = gemini.generate(b"%PDF-1.4", "p", "s", {"type": "object"}, api_key=KEY
 assert data["key_points"] == ["2H₂ + O₂ → 2H₂O", "CO₂ ⇌ H₂CO₃", "x² ≤ √2"], data
 print("OK - Unicode text from the stream is decoded as UTF-8")
 
-# --- an overloaded model: after its retries the app tries the next Flash model and says so
+# --- an overloaded model: after its retries the app tries the next model and says so
 busy = [err(503, "UNAVAILABLE", "This model is currently experiencing high demand.")] * 2   # gives up after 2
 stub.script = list(busy)
 st, _ = run_job(sections=["key_points"], chapter_from="7", chapter_to="7")
@@ -350,19 +350,19 @@ stub.script = [err(404, "NOT_FOUND", "This model models/gemini-2.5-flash is no l
 st, _ = run_job(sections=["key_points"], chapter_from="8", chapter_to="8")
 assert st["status"] == "done" and any("not available to this key" in l for l in st["log"]), st["log"]
 generator._GEMINI_STANDIN.clear()
-stub.script = [err(404, "NOT_FOUND", "gone")] + busy * 2
+stub.script = [err(404, "NOT_FOUND", "gone")] + busy * 3
 st, _ = run_job(sections=["key_points"], chapter_from="9", chapter_to="9")
 assert st["status"] == "error" and "No Gemini model answered" in st["error"], st
-print("OK - busy or withdrawn models fall back to other Flash models")
+print("OK - busy or withdrawn models fall back to the other models")
 
-# --- one model's quota is used up: another Flash model is tried; if all are, it is a usage limit
+# --- one model's quota is used up: another model is tried; if all are, it is a usage limit
 generator._GEMINI_STANDIN.clear()
 quota = err(429, "RESOURCE_EXHAUSTED", "Quota exceeded for metric: generate_content_free_tier_requests, limit: 20")
 stub.script = [quota]
 st, _ = run_job(sections=["key_points"], chapter_from="11", chapter_to="11")
 assert st["status"] == "done" and any("reached your key's usage limit" in l for l in st["log"]), st["log"]
 generator._GEMINI_STANDIN.clear()
-stub.script = [quota] * 3
+stub.script = [quota] * 4
 st, _ = run_job(sections=["key_points"], chapter_from="12", chapter_to="12")
 assert st["status"] == "error" and "Gemini usage limit" in st["error"] and "Finished parts are saved" in st["error"], st
 print("OK - a model's used-up quota falls back; all used up is reported as a usage limit")
@@ -377,11 +377,19 @@ for number, bad in (("3", answer('{"chap', finish="MAX_TOKENS")), ("6", answer("
     assert st["status"] == "done" and any("did not give an answer" in l for l in st["log"]), st
     assert len(stub.posts) == n + 2, stub.posts[n:]
 many = [{"id": f"gemini-{i}-flash"} for i in range(9)]
-assert len(gemini.fallbacks(many, "gemini-0-flash")) == 5
+assert len(gemini.fallbacks(many, "gemini-0-flash")) == 8, "no cap on the number of models"
+mixed = [{"id": i} for i in ("gemini-3-pro", "gemini-3-flash", "gemini-3-flash-lite")]
+assert [m["id"] for m in gemini.fallbacks(mixed, "x")] == ["gemini-3-flash", "gemini-3-flash-lite", "gemini-3-pro"]
+generator._GEMINI_STANDIN.clear()
+stub.script = [quota] * 3          # all three Flash models are used up: the Pro model is tried last and answers
+n = len(stub.posts)
+st, _ = run_job(sections=["one_mark"], chapter_from="9", chapter_to="9")
+tried = [p["url"].split("/models/")[1].split(":")[0] for p in stub.posts[n:]]
+assert st["status"] == "done" and len(tried) == 4 and tried[-1] == "gemini-2.5-pro", (st, tried)
 daily = Resp(429, {"error": {"status": "RESOURCE_EXHAUSTED", "message": "Quota exceeded", "details": [
     {"violations": [{"quotaId": "RequestsPerDay"}]}, {"retryDelay": "30s"}]}})
 generator._GEMINI_STANDIN.clear()
-stub.script = [daily] * 3
+stub.script = [daily] * 4
 st, _ = run_job(sections=["one_mark"], chapter_from="8", chapter_to="8")
 assert "quota RequestsPerDay, retry after 30s" in st["error"], st
 print("OK - other failures also fall back, and the quota that ran out is shown")

@@ -109,9 +109,10 @@ def default_model(models: list[dict]) -> dict | None:
     return models[0] if models else None
 
 
-def fallbacks(models: list[dict], current: str, n: int = 5) -> list[dict]:
-    """Other Flash models to try, in preference order, when `current` fails."""
-    return [m for m in models if m["id"] != current and "flash" in m["id"]][:n]
+def fallbacks(models: list[dict], current: str) -> list[dict]:
+    """Every other model to try when `current` fails: Flash models first, then the rest (Pro),
+    each group in preference order."""
+    return sorted((m for m in models if m["id"] != current), key=lambda m: "flash" not in m["id"])
 
 
 def _simplify(schema):

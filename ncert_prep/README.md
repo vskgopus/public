@@ -52,7 +52,7 @@ About Gemini:
 - Free keys have limits per model (Google reported 20 requests for one Flash model in November
   2026). Each chapter, each part of a split chapter and each retry is a request. If a model fails
   (overloaded, withdrawn, out of quota, or an empty, cut-off or unreadable answer), the app tries
-  up to five other Flash models and says so in the console. Each try is a request. When a run
+  your key's other models one by one (Flash models first, then Pro) and says so in the console. Each try is a request. When a run
   fails, the app shows a prompt made from your ticked options, to paste into Google AI Mode with
   the chapter PDF attached. If all are out of quota, finished parts are kept; click
   **Prepare** again later.
