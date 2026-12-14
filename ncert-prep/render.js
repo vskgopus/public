@@ -118,10 +118,13 @@ function caseBlock(label, c, answers = true, totalTag = false) {
 
 // ------------------------------------------------------------------ chapter
 
+// "3", or "3 (Part II)" when the document has chapters of two books.
+const chNum = ch => `${ch.number}${ch.book ? ` (${ch.book})` : ""}`;
+
 function chapterHtml(ch, sections) {
   let n = 0;
   const bar = (t, key) => `<h3 class="bar${n++ && QUESTION_KEYS.includes(key) ? " pg" : ""}">${n}. ${esc(t)}</h3>`;   // question sections start a new page
-  let html = `<section class="chapter"><h2>Chapter ${esc(ch.number)}: ${esc(ch.chapter_title || "")}</h2>`;
+  let html = `<section class="chapter"><h2>Chapter ${esc(chNum(ch))}: ${esc(ch.chapter_title || "")}</h2>`;
   if (ch.page_note) html += `<p class="muted">${esc(ch.page_note)}</p>`;
   html += `<p class="src">Source: ${esc(ch.url)}</p>`;
   for (const key of sections) {
@@ -196,11 +199,11 @@ function practiceHtml(chapters, counts) {
   const papers = chapters.map(ch => [ch, practicePaper(ch, counts)]).filter(([, p]) => p.length);
   if (!papers.length) return "";
   const many = papers.length > 1;
-  let test = `<section class="chapter pagebreak"><h3 class="bar">Practice Test</h3><p>Chapter${many ? "s" : ""} ${esc(papers.map(([c]) => c.number).join(", "))} · Answer all questions. ${many ? "Each chapter is a separate test. " : ""}The answer key is on the pages after the test.</p>`;
+  let test = `<section class="chapter pagebreak"><h3 class="bar">Practice Test</h3><p>Chapter${many ? "s" : ""} ${esc(papers.map(([c]) => chNum(c)).join(", "))} · Answer all questions. ${many ? "Each chapter is a separate test. " : ""}The answer key is on the pages after the test.</p>`;
   let key = `<section class="chapter pagebreak"><h3 class="bar">Practice Test: Answer Key</h3>`, num = 0;
   const cell = (text, options) => `<div>${esc(strip(text))}</div>${optionList(options)}`;
   papers.forEach(([ch, paper], i) => {
-    const title = `Chapter ${ch.number}: ${ch.chapter_title || ""}`;
+    const title = `Chapter ${chNum(ch)}: ${ch.chapter_title || ""}`;
     test += `<h4${i ? ' class="pg"' : ""}>${esc(title)} · Maximum marks: ${paperTotal(paper)}</h4>`;
     key += `<h4>${esc(title)}</h4>`;
     for (const [heading, marks, qs] of paper) {
@@ -245,7 +248,7 @@ export function documentHtml(meta, chapters, options, testCounts) {
   const bookPart = meta.book.trim().toLowerCase() === meta.subject.trim().toLowerCase() ? "" : ` · ${meta.book}`;
   const today = new Date().toLocaleDateString("en-IN", { day: "numeric", month: "long", year: "numeric" });
   let html = `<section class="cover"><div class="cover-in"><p class="kick">CBSE Exam Preparation</p><h1>Class ${esc(meta.cls)} ${esc(meta.subject)}${esc(bookPart)}</h1>
-    <p class="chs">${esc(chapters.map(c => `Ch ${c.number}: ${c.chapter_title || ""}`).join(", "))}</p>
+    <p class="chs">${esc(chapters.map(c => `Ch ${chNum(c)}: ${c.chapter_title || ""}`).join(", "))}</p>
     <p class="muted">Contents: ${esc(contents.map((c, i) => `${i + 1}. ${c}`).join("  ·  "))}</p>
     ${qline ? `<p class="muted">${esc(qline)} questions with answers</p>` : ""}
     <p class="muted small">Based on the official NCERT textbook (ncert.nic.in). Prepared ${esc(today)} with ${esc(meta.ai)}.</p></div></section>`;
