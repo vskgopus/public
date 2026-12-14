@@ -241,15 +241,25 @@ def _sections(value) -> list[str]:
 MAX_CHAPTERS = 6
 
 
-def _chapters(f: dict, book: dict) -> list[int]:
-    """The chosen chapter numbers in book order: "chapters": [1, 4, 5], or the older chapter_from/chapter_to."""
-    if f.get("chapters") is not None:
-        if not isinstance(f["chapters"], list):
-            raise ValueError("chapters must be a list of chapter numbers")
-        return sorted({n for n in map(_int, f["chapters"]) if n is not None})
-    first = _int(f.get("chapter_from")) or book["first_chapter"]
-    last = _int(f.get("chapter_to")) or first
-    return list(range(first, min(last, first + MAX_CHAPTERS) + 1))
+def _chapters(f: dict, book: dict, books: list[dict]) -> list[tuple[str, int]]:
+    """The chosen (book code, chapter) pairs, in book order. "chapters" holds numbers of the chosen book and
+    "code:number" for a chapter of a sibling book; the older chapter_from/chapter_to still work."""
+    if f.get("chapters") is None:
+        first = _int(f.get("chapter_from")) or book["first_chapter"]
+        last = _int(f.get("chapter_to")) or first
+        return [(book["code"], n) for n in range(first, min(last, first + MAX_CHAPTERS) + 1)]
+    if not isinstance(f["chapters"], list):
+        raise ValueError("chapters must be a list of chapter numbers")
+    order = [b["code"] for b in books]
+    pairs = set()
+    for item in f["chapters"]:
+        code, _sep, number = str(item).rpartition(":")
+        code, n = code or book["code"], _int(number)
+        if code not in order:
+            raise ValueError(f"book {code!r} does not belong to this subject")
+        if n is not None:
+            pairs.add((code, n))
+    return sorted(pairs, key=lambda x: (order.index(x[0]), x[1]))
 
 
 @app.post("/api/jobs")
@@ -258,7 +268,9 @@ def create_job():
     try:
         cls, subject, code = str(f["cls"]), f["subject"], f["book"]
         book = ncert.find_book(CATALOG, cls, subject, code)
-        chapters = _chapters(f, book)
+        books = ncert.sibling_books(CATALOG, cls, subject, code)
+        by_code = {b["code"]: b for b in books}
+        chapters = _chapters(f, book, books)
         p_from, p_to = _int(f.get("page_from")), _int(f.get("page_to"))
         sections = _sections(f.get("sections", settings.load()["sections"]))
         counts = generator.practice_counts(f.get("practice_counts", settings.load()["practice_counts"]))
@@ -268,8 +280,11 @@ def create_job():
         return jsonify(error=f"Invalid request: {e}"), 400
     if not chapters:
         return jsonify(error="Tick at least one chapter."), 400
-    if not all(book["first_chapter"] <= n <= book["last_chapter"] for n in chapters):
-        return jsonify(error=f"Chapters must be between {book['first_chapter']} and {book['last_chapter']}."), 400
+    for c, n in chapters:
+        b = by_code[c]
+        if not b["first_chapter"] <= n <= b["last_chapter"]:
+            return jsonify(error=f"Chapters of {b['title']} must be between {b['first_chapter']} "
+                                 f"and {b['last_chapter']}."), 400
     if len(chapters) > MAX_CHAPTERS:
         return jsonify(error=f"Please choose at most {MAX_CHAPTERS} chapters per PDF."), 400
     if p_from and p_to and p_from > p_to:
@@ -290,13 +305,18 @@ def create_job():
     elif not (s["api_key"] or os.environ.get("ANTHROPIC_API_KEY")):
         return jsonify(error="No API key saved. Add one in Settings, or switch to Claude login."), 400
 
+    labels = ncert.book_labels(books)
+    groups = [(labels[c], [n for x, n in chapters if x == c]) for c in dict.fromkeys(c for c, _n in chapters)]
+    titles = " and ".join(t for t, _ns in groups)
+    numbers = [n for _c, n in chapters]
     job_id = uuid.uuid4().hex[:12]
     JOBS[job_id] = {"status": "queued", "log": [], "file": None, "error": None, "started": time.time(),
                     "progress": "", "cancel": threading.Event(),
-                    "manual": generator.manual_prompt(sections, counts, cls=cls, subject=subject, book=book["title"],
-                                                      chapters=chapters, p_from=p_from, p_to=p_to),
-                    "chapter_files": [ncert.CACHE_DIR / f"{code}{n:02d}.pdf" for n in chapters]}
-    params = dict(cls=cls, subject=subject, book=book, chapters=chapters, p_from=p_from,
+                    "manual": generator.manual_prompt(sections, counts, cls=cls, subject=subject, book=titles,
+                                                      chapters=numbers, p_from=p_from, p_to=p_to,
+                                                      groups=groups if len(groups) > 1 else None),
+                    "chapter_files": [ncert.CACHE_DIR / f"{c}{n:02d}.pdf" for c, n in chapters]}
+    params = dict(cls=cls, subject=subject, book=book, books=by_code, labels=labels, groups=groups, chapters=chapters, p_from=p_from,
                   p_to=p_to, engine=s["engine"], split=s["split_pages"], sections=sections, counts=counts,
                   source=s["chapter_source"] if s["chapter_source"] in ncert.SOURCES else "auto",
                   api_key=(s["gemini_api_key"] or _env_gemini_key()) if s["engine"] == "gemini" else s["api_key"],
@@ -383,11 +403,16 @@ def _run_job(job_id: str, p: dict) -> None:
         where = {"auto": "ncert.nic.in", "ncert": "ncert.nic.in (NCERT only)",
                  "archive": "the Internet Archive (as chosen in Settings)"}[p["source"]]
         many = len(p["chapters"]) > 1
-        log(f"Downloading chapter{'s' if many else ''} {generator.chapter_list(p['chapters'])} "
-            f"of '{book['title']}' from {where} …")
+        groups, two_books = p["groups"], len(p["groups"]) > 1
+        what = (generator.selection_text(groups) if two_books else
+                f"chapter{'s' if many else ''} {generator.chapter_list(groups[0][1])} of '{groups[0][0]}'")
+        log(f"Downloading {what} from {where} …")
         parts = ncert.load_selection(book["code"], p["chapters"], p["p_from"], p["p_to"], log=log, source=p["source"])
         chapters = []
         for part in parts:
+            code = part.code
+            book = p["books"][code]
+            of_book = f" of {p['labels'][code]}" if two_books else ""
             pieces = ncert.split_part(part, p["split"])
             results = []
             for i, piece in enumerate(pieces, 1):
@@ -395,15 +420,15 @@ def _run_job(job_id: str, p: dict) -> None:
                 if piece.first_page != 1 or piece.last_page != piece.total_pages:
                     note = f", pages {piece.first_page}–{piece.last_page} of {piece.total_pages}"
                 needed = generator.ai_sections(p["sections"], p["counts"])
-                earlier = _saved_result(book["code"], piece, needed, model)
+                earlier = _saved_result(code, piece, needed, model)
                 if earlier is not None:
-                    log(f"Chapter {piece.number}{note}: using the result saved earlier.")
+                    log(f"Chapter {piece.number}{of_book}{note}: using the result saved earlier.")
                     results.append(earlier)
                     continue
-                lacking = _saved_lacking_basic(book["code"], piece, needed, model)
+                lacking = _saved_lacking_basic(code, piece, needed, model)
                 if lacking is not None:
                     check_stop()
-                    log(f"Chapter {piece.number}{note}: the result saved earlier has no basic summary; asking "
+                    log(f"Chapter {piece.number}{of_book}{note}: the result saved earlier has no basic summary; asking "
                         f"{engine_name} for just that and adding it to the saved result …")
                     extra = generator.generate_chapter(piece.pdf, cls=p["cls"], subject=p["subject"],
                                                        book=book["title"], chapter=piece.number, page_note=note,
@@ -418,7 +443,7 @@ def _run_job(job_id: str, p: dict) -> None:
                     continue
                 check_stop()
                 label = f" (part {i} of {len(pieces)})" if len(pieces) > 1 else ""
-                log(f"Writing notes and questions for chapter {piece.number}{label}{note} with {engine_name}. "
+                log(f"Writing notes and questions for chapter {piece.number}{of_book}{label}{note} with {engine_name}. "
                     "This takes a few minutes …")
                 data = generator.generate_chapter(piece.pdf, cls=p["cls"], subject=p["subject"],
                                                   book=book["title"], chapter=piece.number, page_note=note,
@@ -426,7 +451,7 @@ def _run_job(job_id: str, p: dict) -> None:
                                                   sections=needed, gemini_model=p["gemini_model"],
                                                   gemini_output_limit=p["gemini_output_limit"], log=log,
                                                   progress=progress, cancel=cancel)
-                _result_path(book["code"], piece, needed, model).write_text(json.dumps(data, ensure_ascii=False))
+                _result_path(code, piece, needed, model).write_text(json.dumps(data, ensure_ascii=False))
                 results.append(data)
             data = generator.merge_parts(results) if len(results) > 1 else results[0]
             note = ""
@@ -435,17 +460,25 @@ def _run_job(job_id: str, p: dict) -> None:
             data.update(number=part.number, url=part.url, page_note=note, source=dataclasses.asdict(part.source))
             if "figures" in p["sections"]:
                 data["book_figures"] = _book_figures(part, log)
+            if two_books:
+                data["book"] = p["labels"][code]       # chapter numbers repeat between the books
+            else:
+                data.pop("book", None)
             chapters.append(data)
 
         check_stop()
         log("Building the printable PDF …")
-        name = p["subject"] if book["title"].lower() == p["subject"].lower() else f"{p['subject']}_{book['title']}"
-        ns = p["chapters"]      # file name: Ch3, Ch1to4 (a run) or Ch1_4_5
-        run = len(ns) > 1 and ns[-1] - ns[0] == len(ns) - 1
-        chs = "Ch" + (f"{ns[0]}to{ns[-1]}" if run else "_".join(map(str, ns)))
+        book = p["books"][parts[0].code]
+        name = p["subject"] if two_books or book["title"].lower() == p["subject"].lower() else f"{p['subject']}_{book['title']}"
+        tags = []               # file name: Ch3, Ch1to4 (a run) or Ch1_4_5, one tag for each book
+        for _title, ns in groups:
+            run = len(ns) > 1 and ns[-1] - ns[0] == len(ns) - 1
+            tags.append("Ch" + (f"{ns[0]}to{ns[-1]}" if run else "_".join(map(str, ns))))
+        chs = "_".join(tags)
         stamp = time.strftime("%Y%m%d-%H%M%S")
         out = OUT_DIR / (re.sub(r"[^A-Za-z0-9]+", "_", f"Class{p['cls']}_{name}_{chs}") + f"_{stamp}.pdf")
-        render_pdf({"cls": p["cls"], "subject": p["subject"], "book": book["title"], "code": book["code"]},
+        render_pdf({"cls": p["cls"], "subject": p["subject"], "code": book["code"],
+                    "book": " and ".join(t for t, _ns in groups) if two_books else book["title"]},
                    chapters, out, p["sections"], p["counts"])
         job.update(status="done", file=str(out), filename=out.name)
         log(f"Done. Saved to {out}")

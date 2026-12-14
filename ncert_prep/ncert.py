@@ -120,6 +120,21 @@ def find_book(catalog: dict, cls: str, subject: str, code: str) -> dict:
     raise KeyError(f"Book {code!r} not found for class {cls} / {subject}")
 
 
+def sibling_books(catalog: dict, cls: str, subject: str, code: str) -> list[dict]:
+    """The books whose chapters can go into one PDF with this one: the subject's books in the same medium
+    (Part I and Part II, or several readers). "Other" covers many languages, so those books stay alone."""
+    book = find_book(catalog, cls, subject, code)
+    if book["medium"] == "Other":
+        return [book]
+    return [b for b in catalog[str(cls)][subject] if b["medium"] == book["medium"]]
+
+
+def book_labels(books: list[dict]) -> dict[str, str]:
+    """{code: title}, with the code added where two books have the same title."""
+    titles = [b["title"] for b in books]
+    return {b["code"]: b["title"] + (f" ({b['code']})" if titles.count(b["title"]) > 1 else "") for b in books}
+
+
 # --------------------------------------------------------------------------- chapters
 
 @dataclass
@@ -139,6 +154,7 @@ class ChapterPart:
     last_page: int
     total_pages: int
     source: Source = field(default_factory=Source)
+    code: str = ""       # the book's code (a selection can take chapters from two books)
 
 
 def chapter_url(code: str, number: int) -> str:
@@ -350,13 +366,16 @@ def split_part(part: ChapterPart, max_pages: int) -> list[ChapterPart]:
     for start in range(0, count, max_pages):
         end = min(start + max_pages, count) - 1
         pieces.append(ChapterPart(part.number, part.url, _slice_pdf(part.pdf, start, end),
-                                  part.first_page + start, part.first_page + end, part.total_pages, part.source))
+                                  part.first_page + start, part.first_page + end, part.total_pages, part.source,
+                                  part.code))
     return pieces
 
 
-def load_selection(code: str, chapters: list[int], page_from: int | None = None,
+def load_selection(code: str, chapters: list, page_from: int | None = None,
                    page_to: int | None = None, log=None, source: str = "auto") -> list[ChapterPart]:
-    """Download the chosen chapters of a book (any numbers, not only a run of them).
+    """Download the chosen chapters (any numbers, not only a run of them).
+
+    Each item is a chapter number of `code`, or a (book code, number) pair for a chapter of another book.
 
     page_from/page_to (1-based, inclusive, optional) pick pages counted across the
     selected chapters taken together - e.g. chapters 1-2 with pages 5-20.
@@ -365,15 +384,17 @@ def load_selection(code: str, chapters: list[int], page_from: int | None = None,
     offset = 0  # pages seen in earlier chapters
     lo = (page_from or 1) - 1
     hi = (page_to or 10**9) - 1
-    for n in chapters:
-        data = download_chapter_pdf(code, n, log=log, source=source)
+    for item in chapters:
+        book_code, n = item if isinstance(item, tuple) else (code, item)
+        data = download_chapter_pdf(book_code, n, log=log, source=source)
         total = len(PdfReader(io.BytesIO(data)).pages)
         a, b = max(lo - offset, 0), min(hi - offset, total - 1)
         offset += total
         if a > b:
             continue
         pdf = data if (a == 0 and b == total - 1) else _slice_pdf(data, a, b)
-        parts.append(ChapterPart(n, chapter_url(code, n), pdf, a + 1, b + 1, total, chapter_source(code, n)))
+        parts.append(ChapterPart(n, chapter_url(book_code, n), pdf, a + 1, b + 1, total,
+                                 chapter_source(book_code, n), book_code))
     if not parts:
         raise ValueError("The page range does not overlap the selected chapters.")
     return parts

@@ -421,8 +421,13 @@ def _case(num, case: dict, answers: bool = True, tag_total: bool = False) -> lis
     return out
 
 
+def _num(ch: dict) -> str:
+    """"3", or "3 (Part II)" when the PDF has chapters of two books."""
+    return f"{ch['number']}" + (f" ({ch['book']})" if ch.get("book") else "")
+
+
 def _chapter_flow(ch: dict, meta: dict, sections: list[str]) -> list:
-    flow = [Paragraph(_t(f"Chapter {ch['number']}: {ch['chapter_title']}"), S["chapter"])]
+    flow = [Paragraph(_t(f"Chapter {_num(ch)}: {ch['chapter_title']}"), S["chapter"])]
     if ch.get("page_note"):
         flow.append(Paragraph(_t(ch["page_note"].strip(" ,")), S["small_c"]))
     flow.append(Paragraph(_t(f"Source: {ch['url']}"), ParagraphStyle("src", parent=S["body"], fontSize=8, textColor=MUTED)))
@@ -585,14 +590,14 @@ def _practice_flow(chapters: list[dict], counts: dict | None) -> list:
     papers = [(ch, p) for ch, p in papers if p]
     if not papers:
         return []
-    chs = ", ".join(str(ch["number"]) for ch, _p in papers)
+    chs = ", ".join(_num(ch) for ch, _p in papers)
     flow = [PageBreak(), _section_bar("Practice Test"), Spacer(1, 6),
             Paragraph(_t(f"Chapter{'s' if len(papers) > 1 else ''} {chs}  ·  Answer all questions. "
                          + ("Each chapter is a separate test. " if len(papers) > 1 else "")
                          + "The answer key is on the pages after the test."), S["body"])]
     key, num = [], 0
     for i, (ch, paper) in enumerate(papers):
-        title = f"Chapter {ch['number']}: {ch['chapter_title']}"
+        title = f"Chapter {_num(ch)}: {ch['chapter_title']}"
         flow += ([PageBreak()] if i else [Spacer(1, 4)]) + [
             Paragraph(_t(f"{title}  ·  Maximum marks: {_paper_total(paper)}"), S["topic"])]
         key += [Spacer(1, 4), Paragraph(_t(title), S["topic"])]
@@ -629,12 +634,12 @@ def _source_lines(chapters: list[dict]) -> list[str]:
     groups: dict[tuple, list[int]] = {}
     for c in chapters:
         s = c.get("source") or {}
-        groups.setdefault((s.get("kind", ""), s.get("date", "")), []).append(c["number"])
+        groups.setdefault((s.get("kind", ""), s.get("date", "")), []).append(_num(c))
     if not groups or set(groups) == {("", "")}:
         return ["Based on the official NCERT textbook (ncert.nic.in)."]      # no source recorded (older data)
     lines = []
     for (kind, day), nums in groups.items():
-        who = "" if len(groups) == 1 else ("Chapter " if len(nums) == 1 else "Chapters ") + ", ".join(map(str, nums)) + ": "
+        who = "" if len(groups) == 1 else ("Chapter " if len(nums) == 1 else "Chapters ") + ", ".join(nums) + ": "
         if kind == "ncert":
             what = "the official NCERT textbook, downloaded from ncert.nic.in."
         elif kind == "archive":
@@ -687,7 +692,7 @@ def render_pdf(meta: dict, chapters: list[dict], out_path: str | Path, sections=
                             title=f"{title}{book_part} - Exam Preparation",
                             author=about.NAME, subject="CBSE exam preparation notes")
 
-    ch_list = ", ".join(f"Ch {c['number']}: {c['chapter_title']}" for c in chapters)
+    ch_list = ", ".join(f"Ch {_num(c)}: {c['chapter_title']}" for c in chapters)
     contents = [generator.SECTIONS[k]["label"] for k in sections] + (["Practice test with answer key"] if practice else [])
     counts = {k: sum(len(c.get(k) or []) for c in chapters) for k in sections}
     names = {"one_mark": "one-mark", "short_answer": "short-answer", "long_answer": "long-answer",

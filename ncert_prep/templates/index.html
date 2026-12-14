@@ -106,6 +106,7 @@
   #testbox { grid-template-columns: repeat(5, 1fr); margin-top: 6px; }
   .pair { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
   .chlist { display: flex; flex-wrap: wrap; gap: 8px; }
+  .chlist .chbook { flex-basis: 100%; font-weight: 700; font-size: .85rem; }
   .chlist label { margin: 0; cursor: pointer; }
   .chlist input { position: absolute; opacity: 0; width: 1px; height: 1px; }
   .chlist span { display: grid; place-items: center; min-width: 44px; height: 40px; border: 1px solid var(--line); border-radius: 10px; font-weight: 600; }
@@ -448,10 +449,23 @@ function fillClasses() { opt($("cls"), Object.keys(CATALOG).map(c => [c, clsLabe
 function fillSubjects() { opt($("subject"), Object.keys(CATALOG[$("cls").value]).sort().map(s => [s, s])); if (CATALOG[$("cls").value]["Science"]) $("subject").value = "Science"; fillBooks(); }
 function fillBooks() { opt($("book"), CATALOG[$("cls").value][$("subject").value].map(b => [b.code, b.title])); fillChapters(); }
 const MAX_CHAPTERS = 6;
-const chapters = () => [...document.querySelectorAll("#chs input:checked")].map(i => +i.value);
+// The books whose chapters can go into one PDF with the chosen one (Part I and II, several readers): sibling_books() in ncert.py.
+function siblings() { const b = book(); return b.medium === "Other" ? [b] : CATALOG[$("cls").value][$("subject").value].filter(x => x.medium === b.medium); }
+const bookLabel = (b, all) => all.filter(x => x.title === b.title).length > 1 ? `${b.title} (${b.code})` : b.title;
+const chapters = () => [...document.querySelectorAll("#chs input:checked")].map(i => ({ code: i.dataset.code, n: +i.value }));
+// "Chapters 1, 2", or "Part I: ch 1, 2; Part II: ch 3" when two books are ticked
+function chapterText(list) {
+  const all = siblings(), codes = [...new Set(list.map(c => c.code))];
+  const nums = code => list.filter(c => c.code === code).map(c => c.n).join(", ");
+  if (codes.length > 1) return codes.map(code => `${bookLabel(all.find(b => b.code === code), all)}: ch ${nums(code)}`).join("; ");
+  return list.length === 1 ? `Chapter ${list[0].n}` : `Chapters ${list.length ? nums(codes[0]) : "none"}`;
+}
 function fillChapters() {
-  const b = book(), rows = [];
-  for (let i = b.first_chapter; i <= b.last_chapter; i++) rows.push(`<label><input type="checkbox" name="ch" value="${i}"${i === b.first_chapter ? " checked" : ""}><span>${i}</span></label>`);
+  const chosenBook = book(), all = siblings(), rows = [];
+  for (const b of all) {
+    if (all.length > 1) rows.push(`<div class="chbook">${esc(bookLabel(b, all))}</div>`);
+    for (let i = b.first_chapter; i <= b.last_chapter; i++) rows.push(`<label><input type="checkbox" name="ch" value="${i}" data-code="${esc(b.code)}" aria-label="${esc(b.title)} chapter ${i}"${b.code === chosenBook.code && i === b.first_chapter ? " checked" : ""}><span>${i}</span></label>`);
+  }
   $("chs").innerHTML = rows.join(""); chaptersChanged();
 }
 function chaptersChanged() {
@@ -587,10 +601,11 @@ TC().forEach(i => i.onchange = saveChoices);
 // the "Your PDF" summary next to the Prepare button, and the ticked count in each group of sections
 function updatePlan() {
   const b = book(), ns = chapters(), pf = $("pf").value, pt = $("pt").value, n = chosen().length;
-  const parts = [ns.length === 1 ? `Chapter ${ns[0]}` : `Chapters ${ns.join(", ") || "none"}`];
+  const parts = [chapterText(ns)];
   if (pf || pt) parts.push(`pages ${pf || 1}–${pt || "end"}`);
   parts.push(n === 1 ? "1 section" : `${n} sections`);
-  $("plan").innerHTML = `<b>${esc(b ? b.title : "")}</b>${esc(clsLabel($("cls").value) + " · " + $("subject").value + " · " + parts.join(" · "))}`;
+  const titles = [...new Set(ns.map(c => c.code))].map(code => siblings().find(x => x.code === code).title);
+  $("plan").innerHTML = `<b>${esc(titles.join(" and ") || (b ? b.title : ""))}</b>${esc(clsLabel($("cls").value) + " · " + $("subject").value + " · " + parts.join(" · "))}`;
   document.querySelectorAll("fieldset.chips").forEach(fs => {
     const all = fs.querySelectorAll("input[name=sec]"), on = fs.querySelectorAll("input[name=sec]:checked");
     fs.querySelector("[data-count]").textContent = `${on.length} of ${all.length}`; });
@@ -613,7 +628,7 @@ $("f").onsubmit = async e => {
   $("state").innerHTML = '<span class="spinner"></span>Starting…';
   try {
     const j = await post("/api/jobs", { cls: $("cls").value, subject: $("subject").value, book: $("book").value,
-      chapters: chapters(), page_from: $("pf").value, page_to: $("pt").value,
+      chapters: chapters().map(c => `${c.code}:${c.n}`), page_from: $("pf").value, page_to: $("pt").value,
       sections: chosen(), practice_counts: counts() });
     JOB = j.id; $("stop").hidden = false; $("stop").disabled = false;
     poll(j.id);

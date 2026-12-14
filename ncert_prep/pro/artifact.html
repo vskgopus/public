@@ -43,6 +43,7 @@
   .step h2 .n { font: 500 12px/1 var(--mono); color: var(--margin); letter-spacing: .04em; }
   .row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
   .chlist { display: flex; flex-wrap: wrap; gap: 8px; }
+  .chlist .chbook { flex-basis: 100%; font-weight: 700; font-size: .85rem; }
   .chlist label { margin: 0; cursor: pointer; }
   .chlist input { position: absolute; opacity: 0; width: 1px; height: 1px; }
   .chlist span { display: grid; place-items: center; min-width: 44px; height: 40px; border: 1px solid var(--rule); border-radius: 10px; font-weight: 600; }
@@ -371,10 +372,13 @@ function caseBlock(label, c, answers = true, totalTag = false) {
 
 // ------------------------------------------------------------------ chapter
 
+// "3", or "3 (Part II)" when the document has chapters of two books.
+const chNum = ch => `${ch.number}${ch.book ? ` (${ch.book})` : ""}`;
+
 function chapterHtml(ch, sections) {
   let n = 0;
   const bar = (t, key) => `<h3 class="bar${n++ && QUESTION_KEYS.includes(key) ? " pg" : ""}">${n}. ${esc(t)}</h3>`;   // question sections start a new page
-  let html = `<section class="chapter"><h2>Chapter ${esc(ch.number)}: ${esc(ch.chapter_title || "")}</h2>`;
+  let html = `<section class="chapter"><h2>Chapter ${esc(chNum(ch))}: ${esc(ch.chapter_title || "")}</h2>`;
   if (ch.page_note) html += `<p class="muted">${esc(ch.page_note)}</p>`;
   html += `<p class="src">Source: ${esc(ch.url)}</p>`;
   for (const key of sections) {
@@ -449,11 +453,11 @@ function practiceHtml(chapters, counts) {
   const papers = chapters.map(ch => [ch, practicePaper(ch, counts)]).filter(([, p]) => p.length);
   if (!papers.length) return "";
   const many = papers.length > 1;
-  let test = `<section class="chapter pagebreak"><h3 class="bar">Practice Test</h3><p>Chapter${many ? "s" : ""} ${esc(papers.map(([c]) => c.number).join(", "))} · Answer all questions. ${many ? "Each chapter is a separate test. " : ""}The answer key is on the pages after the test.</p>`;
+  let test = `<section class="chapter pagebreak"><h3 class="bar">Practice Test</h3><p>Chapter${many ? "s" : ""} ${esc(papers.map(([c]) => chNum(c)).join(", "))} · Answer all questions. ${many ? "Each chapter is a separate test. " : ""}The answer key is on the pages after the test.</p>`;
   let key = `<section class="chapter pagebreak"><h3 class="bar">Practice Test: Answer Key</h3>`, num = 0;
   const cell = (text, options) => `<div>${esc(strip(text))}</div>${optionList(options)}`;
   papers.forEach(([ch, paper], i) => {
-    const title = `Chapter ${ch.number}: ${ch.chapter_title || ""}`;
+    const title = `Chapter ${chNum(ch)}: ${ch.chapter_title || ""}`;
     test += `<h4${i ? ' class="pg"' : ""}>${esc(title)} · Maximum marks: ${paperTotal(paper)}</h4>`;
     key += `<h4>${esc(title)}</h4>`;
     for (const [heading, marks, qs] of paper) {
@@ -498,7 +502,7 @@ function documentHtml(meta, chapters, options, testCounts) {
   const bookPart = meta.book.trim().toLowerCase() === meta.subject.trim().toLowerCase() ? "" : ` · ${meta.book}`;
   const today = new Date().toLocaleDateString("en-IN", { day: "numeric", month: "long", year: "numeric" });
   let html = `<section class="cover"><div class="cover-in"><p class="kick">CBSE Exam Preparation</p><h1>Class ${esc(meta.cls)} ${esc(meta.subject)}${esc(bookPart)}</h1>
-    <p class="chs">${esc(chapters.map(c => `Ch ${c.number}: ${c.chapter_title || ""}`).join(", "))}</p>
+    <p class="chs">${esc(chapters.map(c => `Ch ${chNum(c)}: ${c.chapter_title || ""}`).join(", "))}</p>
     <p class="muted">Contents: ${esc(contents.map((c, i) => `${i + 1}. ${c}`).join("  ·  "))}</p>
     ${qline ? `<p class="muted">${esc(qline)} questions with answers</p>` : ""}
     <p class="muted small">Based on the official NCERT textbook (ncert.nic.in). Prepared ${esc(today)} with ${esc(meta.ai)}.</p></div></section>`;
@@ -522,8 +526,15 @@ let running = null;
 // ---------------------------------------------------------------- choosing
 function book() { return CATALOG[$("cls").value][$("subject").value].find(b => b[0] === $("book").value); }
 const MAX_CHAPTERS = 6;
-const chapters = () => [...document.querySelectorAll("#chs input:checked")].map(i => +i.value);   // any chapters, in book order
-const code = n => `${book()[0]}${pad(n)}`;
+// The list holds every book of the subject (Part I and II, several readers), so one document can take chapters from two.
+const books = () => CATALOG[$("cls").value][$("subject").value];
+const bookLabel = b => books().filter(x => x[1] === b[1]).length > 1 ? `${b[1]} (${b[0]})` : b[1];
+const bookOf = c => books().find(b => b[0] === c.code);
+const chapters = () => [...document.querySelectorAll("#chs input:checked")].map(i => ({ code: i.dataset.code, n: +i.value }));
+const code = c => `${c.code}${pad(c.n)}`;
+const urlOf = c => DATA.chapterUrl.replace("{code}", c.code).replace("{nn}", pad(c.n));
+const twoBooksIn = list => new Set(list.map(c => c.code)).size > 1;
+const nameOf = list => c => `${c.n}${twoBooksIn(list) ? ` of ${bookLabel(bookOf(c))}` : ""}`;
 function fillSubjects() {
   const subs = Object.keys(CATALOG[$("cls").value]).sort();
   fill($("subject"), subs.map(s => [s, s]));
@@ -532,8 +543,11 @@ function fillSubjects() {
 }
 function fillBooks() { fill($("book"), CATALOG[$("cls").value][$("subject").value].map(b => [b[0], b[1]])); fillChapters(); }
 function fillChapters() {
-  const [, , first, last] = book(); const rows = [];
-  for (let i = first; i <= last; i++) rows.push(`<label><input type="checkbox" name="ch" value="${i}"${i === first ? " checked" : ""}><span>${i}</span></label>`);
+  const chosenBook = book(), all = books(), rows = [];
+  for (const b of all) {
+    if (all.length > 1) rows.push(`<div class="chbook">${bookLabel(b)}</div>`);
+    for (let i = b[2]; i <= b[3]; i++) rows.push(`<label><input type="checkbox" name="ch" value="${i}" data-code="${b[0]}" aria-label="${b[1]} chapter ${i}"${b[0] === chosenBook[0] && i === b[2] ? " checked" : ""}><span>${i}</span></label>`);
+  }
   $("chs").innerHTML = rows.join(""); update();
 }
 const SEC = () => [...document.querySelectorAll("input[name=sec]")];
@@ -545,12 +559,13 @@ const chosen = () => SEC().filter(x => x.checked).map(x => x.value);
 function update() {
   const ns = chapters();
   document.querySelectorAll("#chs input").forEach(i => i.disabled = !i.checked && ns.length >= MAX_CHAPTERS);
-  $("files").innerHTML = ns.map(n => {
-    const c = code(n), have = FILES.has(c);
-    return `<li><a href="${DATA.chapterUrl.replace("{code}", book()[0]).replace("{nn}", pad(n))}" target="_blank" rel="noopener"><span>Chapter ${n}<br><span class="code">${c}.pdf</span></span>` +
+  const named = nameOf(ns);
+  $("files").innerHTML = ns.map(ch => {
+    const c = code(ch), have = FILES.has(c);
+    return `<li><a href="${urlOf(ch)}" target="_blank" rel="noopener"><span>Chapter ${named(ch)}<br><span class="code">${c}.pdf</span></span>` +
       `<span class="go${have ? " have" : ""}">${have ? "✓ Chosen" : "Download PDF"}</span></a></li>`;
   }).join("");
-  const missing = ns.filter(n => !FILES.has(code(n)));
+  const missing = ns.filter(c => !FILES.has(code(c)));
   $("picktext").textContent = !missing.length ? `✓ ${ns.length === 1 ? "File chosen" : "All files chosen"} (press to change)`
     : ns.length === 1 ? "Choose the downloaded PDF" : `Choose the downloaded PDFs (${missing.length} of ${ns.length} still needed)`;
   const list = chosen(), counts = testCounts(), test = list.includes(DATA.practiceTest);
@@ -567,7 +582,7 @@ $("pdfs").onchange = () => {
   const ns = chapters(), list = [...$("pdfs").files];
   for (const f of list) {
     const m = f.name.toLowerCase().match(/([a-z]{4}\d)(\d{2})/);
-    const hit = m && ns.find(n => code(n) === m[1] + m[2]);
+    const hit = m && ns.find(c => code(c) === m[1] + m[2]);
     if (hit) FILES.set(code(hit), f);
   }
   if (ns.length === 1 && list.length === 1 && !FILES.has(code(ns[0]))) FILES.set(code(ns[0]), list[0]);
@@ -668,11 +683,12 @@ $("go").onclick = async () => {
   if (!SAMPLE) return fail("Open this page on claude.ai, signed in, to prepare the material with your Claude account.");
   const ns = chapters(), options = chosen(), counts = testCounts();
   if (!ns.length) return fail("Tick at least one chapter.");
-  const missing = ns.filter(n => !FILES.has(code(n)));
-  if (missing.length) return fail(`First download ${missing.map(n => code(n) + ".pdf").join(", ")} from NCERT (step 3), then choose ${missing.length > 1 ? "them" : "it"}.`);
+  const missing = ns.filter(c => !FILES.has(code(c)));
+  if (missing.length) return fail(`First download ${missing.map(c => code(c) + ".pdf").join(", ")} from NCERT (step 3), then choose ${missing.length > 1 ? "them" : "it"}.`);
   if (!options.length || (options.includes(DATA.practiceTest) && !testKinds(counts).length)) return fail($("secmsg").textContent);
   const keys = DATA.order.filter(k => options.includes(k) || (options.includes(DATA.practiceTest) && testKinds(counts).includes(k)));
-  const b = book(), cls = $("cls").value, subject = $("subject").value;
+  const twoBooks = twoBooksIn(ns), named = nameOf(ns), cls = $("cls").value, subject = $("subject").value;
+  const titles = [...new Set(ns.map(c => c.code))].map(x => bookLabel(books().find(b => b[0] === x))).join(" and ");
 
   LOG.length = 0; LIVE = ""; $("status").hidden = false; $("actions").innerHTML = ""; $("doc").hidden = true;
   $("go").disabled = true; $("stop").hidden = false; $("stop").disabled = false;
@@ -684,9 +700,9 @@ $("go").onclick = async () => {
   try {
     const limits = await SAMPLE.limits().catch(() => null);
     const datas = [];
-    for (const [ci, n] of ns.entries()) {
-      const single = ns.length === 1, f = FILES.get(code(n));
-      const which = single ? `chapter ${n}` : `chapter ${n} (${ci + 1} of ${ns.length})`;
+    for (const [ci, ch] of ns.entries()) {
+      const n = ch.n, b = bookOf(ch), single = ns.length === 1, f = FILES.get(code(ch));
+      const which = single ? `chapter ${n}` : `chapter ${named(ch)} (${ci + 1} of ${ns.length})`;
       log(`Reading the text of ${which} (${f.name}) …`);
       const pg = await pdfText(f, single ? +$("pf").value || 1 : 1, single ? +$("pt").value || 0 : 0);
       const part = pg.from !== 1 || pg.to !== pg.total;
@@ -695,13 +711,13 @@ $("go").onclick = async () => {
         throw new Error(`${f.name} has almost no text that can be read (it may be a scanned book). This page cannot use it; try the desktop app.`);
       if (limits?.maxPromptBytes && new TextEncoder().encode(promptFor(keys[0], pg.text, v)).length > limits.maxPromptBytes)
         throw new Error(`${which[0].toUpperCase() + which.slice(1)} is too long to send at once. Choose fewer pages (for example 1–8, then 9–16).`);
-      const data = { number: n, url: DATA.chapterUrl.replace("{code}", b[0]).replace("{nn}", pad(n)), page_note: part ? `Pages ${pg.from}–${pg.to} of the chapter PDF` : "" };
+      const data = { number: n, url: urlOf(ch), book: twoBooks ? bookLabel(b) : "", page_note: part ? `Pages ${pg.from}–${pg.to} of the chapter PDF` : "" };
       // two sections at a time: claude.ai runs a couple of requests at once for a viewer and queues the rest
       const queue = [...keys], live = {};
       const worker = async () => {
         while (queue.length) {
           if (signal.aborted) throw Object.assign(new Error("Stopped."), { code: "cancelled" });
-          const k = queue.shift(), cacheKey = [code(n), f.size, pg.from, pg.to, k].join("|");
+          const k = queue.shift(), cacheKey = [code(ch), f.size, pg.from, pg.to, k].join("|");
           let res = DONE.get(cacheKey);
           if (res) log(`${DATA.sections[k].label}: already written in this tab.`);
           else {
@@ -723,12 +739,12 @@ $("go").onclick = async () => {
     }
     LIVE = "";
     log("Laying out the document …");
-    $("doc").innerHTML = documentHtml({ cls: clsLabel(cls).replace(/^Class /, ""), subject, book: b[1], ai: "Claude (claude.ai)" }, datas, options, counts);
+    $("doc").innerHTML = documentHtml({ cls: clsLabel(cls).replace(/^Class /, ""), subject, book: titles, ai: "Claude (claude.ai)" }, datas, options, counts);
     $("doc").hidden = false;
     clearInterval(ticker);
     log("Done. Press “Save as PDF” (choose “Save as PDF” in the print window), or “Download” to keep a copy to print later.", "ok");
     $("state").textContent = `Ready in ${Math.max(1, Math.round((Date.now() - t0) / 60000))} min.`;
-    const name = `NCERT Class ${clsLabel(cls).replace(/^Class /, "")} ${subject} ${datas.map(d => `Ch ${d.number}`).join(", ")}`.replace(/[\\/:*?"<>|]+/g, " ");
+    const name = `NCERT Class ${clsLabel(cls).replace(/^Class /, "")} ${subject} ${datas.map(d => `Ch ${d.number}${d.book ? ` ${d.book}` : ""}`).join(", ")}`.replace(/[\\/:*?"<>|]+/g, " ");
     $("actions").innerHTML = '<button class="btn" type="button" id="print">Save as PDF</button><button class="btn ghost" type="button" id="download">Download</button><button class="btn ghost" type="button" id="view">View the document</button>';
     $("print").onclick = () => { const old = document.title; document.title = name; window.addEventListener("afterprint", () => { document.title = old; }, { once: true }); window.print(); };
     $("view").onclick = () => $("doc").scrollIntoView({ behavior: "smooth" });

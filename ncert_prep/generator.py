@@ -419,10 +419,18 @@ def chapter_list(chapters) -> str:
     return ", ".join(ns[:-1]) + " and " + ns[-1] if len(ns) > 1 else ns[0]
 
 
-def manual_prompt(selected, counts=None, *, cls, subject, book, chapters, p_from=None, p_to=None) -> str:
-    """The text to paste into a chat AI for the ticked options. web/app.js builds the same from data.js."""
-    one = len(chapters) == 1
-    chapter = f"Chapter {chapters[0]}" if one else f"the attached chapter (one of Chapters {chapter_list(chapters)})"
+def selection_text(groups) -> str:
+    """[("Part I", [1, 2]), ("Part II", [3])] -> "Part I chapters 1 and 2; Part II chapter 3"."""
+    return "; ".join(f"{title} chapter{'s' if len(ns) > 1 else ''} {chapter_list(ns)}" for title, ns in groups)
+
+
+def manual_prompt(selected, counts=None, *, cls, subject, book, chapters, p_from=None, p_to=None,
+                  groups=None) -> str:
+    """The text to paste into a chat AI for the ticked options. web/app.js builds the same from data.js.
+    groups: [(book title, chapter numbers)] when the chapters come from more than one book."""
+    one = len(chapters) == 1 and not groups
+    chapter = f"Chapter {chapters[0]}" if one else (
+        f"the attached chapter (one of {selection_text(groups) if groups else 'Chapters ' + chapter_list(chapters)})")
     pages = ""
     if one and (p_from or p_to):
         pages = f", only pages {p_from or 1} to {p_to or 'the end'} of the PDF"

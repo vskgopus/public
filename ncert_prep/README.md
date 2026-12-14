@@ -150,7 +150,7 @@ finished are kept. If the app was started from a terminal, the same lines are pr
 
 Notes:
 - Only English-medium books are offered for now. Hindi and Urdu need different PDF fonts and text shaping.
-- Up to 6 chapters per PDF, in any order (for example 1, 4 and 5).
+- Up to 6 chapters per PDF, in any order (for example 1, 4 and 5). Where a subject has two or more books (Class 9 Maths: Ganita Manjari Part I and Part II), the list shows them all and one PDF can take chapters from each.
 - To pick up new NCERT books, run `.venv/bin/python ncert.py` to refresh `catalog.json`.
 - The model for the API key engine can be changed with the `NCERT_PREP_MODEL` environment variable.
 
