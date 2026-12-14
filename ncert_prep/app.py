@@ -238,14 +238,27 @@ def _sections(value) -> list[str]:
     return chosen
 
 
+MAX_CHAPTERS = 6
+
+
+def _chapters(f: dict, book: dict) -> list[int]:
+    """The chosen chapter numbers in book order: "chapters": [1, 4, 5], or the older chapter_from/chapter_to."""
+    if f.get("chapters") is not None:
+        if not isinstance(f["chapters"], list):
+            raise ValueError("chapters must be a list of chapter numbers")
+        return sorted({n for n in map(_int, f["chapters"]) if n is not None})
+    first = _int(f.get("chapter_from")) or book["first_chapter"]
+    last = _int(f.get("chapter_to")) or first
+    return list(range(first, min(last, first + MAX_CHAPTERS) + 1))
+
+
 @app.post("/api/jobs")
 def create_job():
     f = request.get_json(force=True)
     try:
         cls, subject, code = str(f["cls"]), f["subject"], f["book"]
         book = ncert.find_book(CATALOG, cls, subject, code)
-        ch_from = _int(f.get("chapter_from")) or book["first_chapter"]
-        ch_to = _int(f.get("chapter_to")) or ch_from
+        chapters = _chapters(f, book)
         p_from, p_to = _int(f.get("page_from")), _int(f.get("page_to"))
         sections = _sections(f.get("sections", settings.load()["sections"]))
         counts = generator.practice_counts(f.get("practice_counts", settings.load()["practice_counts"]))
@@ -253,10 +266,12 @@ def create_job():
             raise ValueError("The practice test needs at least one question: set a count above 0.")
     except (KeyError, ValueError) as e:
         return jsonify(error=f"Invalid request: {e}"), 400
-    if not (book["first_chapter"] <= ch_from <= ch_to <= book["last_chapter"]):
+    if not chapters:
+        return jsonify(error="Tick at least one chapter."), 400
+    if not all(book["first_chapter"] <= n <= book["last_chapter"] for n in chapters):
         return jsonify(error=f"Chapters must be between {book['first_chapter']} and {book['last_chapter']}."), 400
-    if ch_to - ch_from > 5:
-        return jsonify(error="Please choose at most 6 chapters per PDF."), 400
+    if len(chapters) > MAX_CHAPTERS:
+        return jsonify(error=f"Please choose at most {MAX_CHAPTERS} chapters per PDF."), 400
     if p_from and p_to and p_from > p_to:
         return jsonify(error="'Pages from' must not be greater than 'Pages to'."), 400
 
@@ -279,9 +294,9 @@ def create_job():
     JOBS[job_id] = {"status": "queued", "log": [], "file": None, "error": None, "started": time.time(),
                     "progress": "", "cancel": threading.Event(),
                     "manual": generator.manual_prompt(sections, counts, cls=cls, subject=subject, book=book["title"],
-                                                      ch_from=ch_from, ch_to=ch_to, p_from=p_from, p_to=p_to),
-                    "chapter_files": [ncert.CACHE_DIR / f"{code}{n:02d}.pdf" for n in range(ch_from, ch_to + 1)]}
-    params = dict(cls=cls, subject=subject, book=book, ch_from=ch_from, ch_to=ch_to, p_from=p_from,
+                                                      chapters=chapters, p_from=p_from, p_to=p_to),
+                    "chapter_files": [ncert.CACHE_DIR / f"{code}{n:02d}.pdf" for n in chapters]}
+    params = dict(cls=cls, subject=subject, book=book, chapters=chapters, p_from=p_from,
                   p_to=p_to, engine=s["engine"], split=s["split_pages"], sections=sections, counts=counts,
                   source=s["chapter_source"] if s["chapter_source"] in ncert.SOURCES else "auto",
                   api_key=(s["gemini_api_key"] or _env_gemini_key()) if s["engine"] == "gemini" else s["api_key"],
@@ -367,10 +382,10 @@ def _run_job(job_id: str, p: dict) -> None:
         model = _model_tag(p)
         where = {"auto": "ncert.nic.in", "ncert": "ncert.nic.in (NCERT only)",
                  "archive": "the Internet Archive (as chosen in Settings)"}[p["source"]]
-        log(f"Downloading chapter {p['ch_from']}" + (f"–{p['ch_to']}" if p["ch_to"] != p["ch_from"] else "")
-            + f" of '{book['title']}' from {where} …")
-        parts = ncert.load_selection(book["code"], p["ch_from"], p["ch_to"], p["p_from"], p["p_to"], log=log,
-                                     source=p["source"])
+        many = len(p["chapters"]) > 1
+        log(f"Downloading chapter{'s' if many else ''} {generator.chapter_list(p['chapters'])} "
+            f"of '{book['title']}' from {where} …")
+        parts = ncert.load_selection(book["code"], p["chapters"], p["p_from"], p["p_to"], log=log, source=p["source"])
         chapters = []
         for part in parts:
             pieces = ncert.split_part(part, p["split"])
@@ -425,7 +440,9 @@ def _run_job(job_id: str, p: dict) -> None:
         check_stop()
         log("Building the printable PDF …")
         name = p["subject"] if book["title"].lower() == p["subject"].lower() else f"{p['subject']}_{book['title']}"
-        chs = f"Ch{p['ch_from']}" + (f"-{p['ch_to']}" if p["ch_to"] != p["ch_from"] else "")
+        ns = p["chapters"]      # file name: Ch3, Ch1to4 (a run) or Ch1_4_5
+        run = len(ns) > 1 and ns[-1] - ns[0] == len(ns) - 1
+        chs = "Ch" + (f"{ns[0]}to{ns[-1]}" if run else "_".join(map(str, ns)))
         stamp = time.strftime("%Y%m%d-%H%M%S")
         out = OUT_DIR / (re.sub(r"[^A-Za-z0-9]+", "_", f"Class{p['cls']}_{name}_{chs}") + f"_{stamp}.pdf")
         render_pdf({"cls": p["cls"], "subject": p["subject"], "book": book["title"], "code": book["code"]},

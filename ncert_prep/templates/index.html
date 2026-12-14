@@ -105,6 +105,13 @@
   legend .count { margin-left: auto; text-transform: none; letter-spacing: 0; font-weight: 600; color: var(--accent); }
   #testbox { grid-template-columns: repeat(5, 1fr); margin-top: 6px; }
   .pair { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .chlist { display: flex; flex-wrap: wrap; gap: 8px; }
+  .chlist label { margin: 0; cursor: pointer; }
+  .chlist input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+  .chlist span { display: grid; place-items: center; min-width: 44px; height: 40px; border: 1px solid var(--line); border-radius: 10px; font-weight: 600; }
+  .chlist input:checked + span { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+  .chlist input:focus-visible + span { outline: 2px solid var(--accent); outline-offset: 2px; }
+  .chlist input:disabled + span { opacity: .4; cursor: not-allowed; }
 
   /* section chips (checkboxes) */
   .includes { display: grid; gap: 18px; }
@@ -257,10 +264,8 @@
       <div class="grid">
         <fieldset class="full">
           <legend>Chapters</legend>
-          <div class="pair">
-            <div><label for="chf">From</label><select id="chf"></select></div>
-            <div><label for="cht">To</label><select id="cht"></select></div>
-          </div>
+          <div class="chlist" id="chs" role="group" aria-label="Chapters"></div>
+          <p class="hint" id="chmsg" style="margin:6px 0 0">Tick any chapters, in any order (up to 6).</p>
         </fieldset>
         <fieldset class="full">
           <legend>Page range (optional)</legend>
@@ -269,7 +274,7 @@
             <div><label for="pt">To</label><input id="pt" type="number" min="1" placeholder="end"></div>
           </div>
         </fieldset>
-        <p class="hint full" style="margin:0">Pages count from page 1 of the first chapter's NCERT PDF. Leave blank for whole chapters.</p>
+        <p class="hint full" style="margin:0">Pages count from page 1 of the first ticked chapter's NCERT PDF. Leave blank for whole chapters.</p>
       </div>
     </div>
 
@@ -295,13 +300,14 @@
           <label class="chk"><input type="checkbox" name="sec" value="case_based"> Case-based questions<span class="hint">a passage with sub-questions</span></label>
           <label class="chk"><input type="checkbox" name="sec" value="practice_test" id="sec-test"> Practice test paper with answer key<span class="hint">can be ticked on its own; the key is on separate pages at the end</span></label>
           <div id="testbox" class="pair" hidden>
-            <div><label for="tc-m1">1-mark</label><input id="tc-m1" data-tc="m1" type="number" min="0" max="40"></div>
+            <div><label for="tc-m1">MCQ (1 mark)</label><input id="tc-m1" data-tc="m1" type="number" min="0" max="40"></div>
+            <div><label for="tc-ar">Assertion-Reason</label><input id="tc-ar" data-tc="ar" type="number" min="0" max="10"></div>
             <div><label for="tc-m2">2-mark</label><input id="tc-m2" data-tc="m2" type="number" min="0" max="20"></div>
             <div><label for="tc-m3">3-mark</label><input id="tc-m3" data-tc="m3" type="number" min="0" max="20"></div>
             <div><label for="tc-m5">5-mark</label><input id="tc-m5" data-tc="m5" type="number" min="0" max="15"></div>
             <div><label for="tc-case">Case-based</label><input id="tc-case" data-tc="case" type="number" min="0" max="6"></div>
           </div>
-          <p class="hint full" id="testhint" hidden style="margin:2px 0 0">Number of questions of each kind in the paper; 0 leaves that kind out. The paper is spread across all chosen chapters. Kinds you have not ticked above are written by the AI for the paper only.</p>
+          <p class="hint full" id="testhint" hidden style="margin:2px 0 0">Number of questions of each kind in the paper; 0 leaves that kind out. Each chosen chapter gets its own test of these sizes (Sections A to E). Kinds you have not ticked above are written by the AI for the paper only.</p>
         </fieldset>
       </div>
       <p class="hint" id="secmsg" style="margin:0">Each extra section adds to the time and the AI usage per chapter.</p>
@@ -441,10 +447,21 @@ function book() { return (CATALOG[$("cls").value]?.[$("subject").value] || []).f
 function fillClasses() { opt($("cls"), Object.keys(CATALOG).map(c => [c, clsLabel(c)])); $("cls").value = CATALOG["10"] ? "10" : Object.keys(CATALOG)[0]; fillSubjects(); }
 function fillSubjects() { opt($("subject"), Object.keys(CATALOG[$("cls").value]).sort().map(s => [s, s])); if (CATALOG[$("cls").value]["Science"]) $("subject").value = "Science"; fillBooks(); }
 function fillBooks() { opt($("book"), CATALOG[$("cls").value][$("subject").value].map(b => [b.code, b.title])); fillChapters(); }
-function fillChapters() { const b = book(), chs = []; for (let i = b.first_chapter; i <= b.last_chapter; i++) chs.push([i, `Chapter ${i}`]); opt($("chf"), chs); opt($("cht"), chs); }
+const MAX_CHAPTERS = 6;
+const chapters = () => [...document.querySelectorAll("#chs input:checked")].map(i => +i.value);
+function fillChapters() {
+  const b = book(), rows = [];
+  for (let i = b.first_chapter; i <= b.last_chapter; i++) rows.push(`<label><input type="checkbox" name="ch" value="${i}"${i === b.first_chapter ? " checked" : ""}><span>${i}</span></label>`);
+  $("chs").innerHTML = rows.join(""); chaptersChanged();
+}
+function chaptersChanged() {
+  const n = chapters().length;
+  document.querySelectorAll("#chs input").forEach(i => i.disabled = !i.checked && n >= MAX_CHAPTERS);
+  $("chmsg").textContent = !n ? "Tick at least one chapter." : n >= MAX_CHAPTERS ? `${MAX_CHAPTERS} chapters ticked, the most for one PDF.` : "Tick any chapters, in any order (up to 6).";
+  $("chmsg").className = "hint" + (n ? "" : " error");
+}
 $("cls").onchange = fillSubjects; $("subject").onchange = fillBooks; $("book").onchange = fillChapters;
-$("chf").onchange = () => { if (+$("cht").value < +$("chf").value) $("cht").value = $("chf").value; };
-$("cht").onchange = () => { if (+$("cht").value < +$("chf").value) $("chf").value = $("cht").value; };
+$("chs").onchange = chaptersChanged;
 fillClasses();
 
 // ---------------- AI status + settings
@@ -569,8 +586,8 @@ SEC().forEach(b => b.onchange = saveChoices);
 TC().forEach(i => i.onchange = saveChoices);
 // the "Your PDF" summary next to the Prepare button, and the ticked count in each group of sections
 function updatePlan() {
-  const b = book(), f = +$("chf").value, t = +$("cht").value, pf = $("pf").value, pt = $("pt").value, n = chosen().length;
-  const parts = [f === t ? `Chapter ${f}` : `Chapters ${f}–${t}`];
+  const b = book(), ns = chapters(), pf = $("pf").value, pt = $("pt").value, n = chosen().length;
+  const parts = [ns.length === 1 ? `Chapter ${ns[0]}` : `Chapters ${ns.join(", ") || "none"}`];
   if (pf || pt) parts.push(`pages ${pf || 1}–${pt || "end"}`);
   parts.push(n === 1 ? "1 section" : `${n} sections`);
   $("plan").innerHTML = `<b>${esc(b ? b.title : "")}</b>${esc(clsLabel($("cls").value) + " · " + $("subject").value + " · " + parts.join(" · "))}`;
@@ -590,12 +607,13 @@ refresh().then(() => { const c = ST.claude, s = ST.settings;
 // ---------------- jobs
 $("f").onsubmit = async e => {
   e.preventDefault();
+  if (!chapters().length) { $("chmsg").scrollIntoView({ block: "center" }); return; }
   if (!checkSections()) { $("secmsg").scrollIntoView({ block: "center" }); return; }
   $("go").disabled = true; $("status").hidden = false; $("actions").innerHTML = ""; $("console").innerHTML = ""; $("progress").textContent = ""; $("manual").hidden = true;
   $("state").innerHTML = '<span class="spinner"></span>Starting…';
   try {
     const j = await post("/api/jobs", { cls: $("cls").value, subject: $("subject").value, book: $("book").value,
-      chapter_from: $("chf").value, chapter_to: $("cht").value, page_from: $("pf").value, page_to: $("pt").value,
+      chapters: chapters(), page_from: $("pf").value, page_to: $("pt").value,
       sections: chosen(), practice_counts: counts() });
     JOB = j.id; $("stop").hidden = false; $("stop").disabled = false;
     poll(j.id);

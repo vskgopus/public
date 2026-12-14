@@ -162,7 +162,7 @@ assert not list(ncert.CACHE_DIR.glob("*.part")), "leftover .part file"
 # a later run uses the saved copy and still knows where it came from
 hits.clear()
 assert ncert.download_chapter_pdf("tst1", 1) == CHAPTER and not hits
-parts = ncert.load_selection("tst1", 1, 1)
+parts = ncert.load_selection("tst1", [1])
 assert parts[0].source.kind == "archive" and ncert.split_part(parts[0], 3)[1].source.kind == "archive"
 print("OK - ncert 502: Internet Archive copy used, source and date kept with the saved file")
 
@@ -241,7 +241,7 @@ assert ncert.download_chapter_pdf("tst1", 1) == CHAPTER and ncert.download_chapt
 assert not hits, hits
 assert ncert.download_chapter_pdf("tst1", 1, source="archive") == CHAPTER      # ...but replaced for "archive only"
 assert ncert.chapter_source("tst1", 1).kind == "archive" and not asked("/textbook/"), hits
-parts = ncert.load_selection("tst1", 1, 1, source="archive")
+parts = ncert.load_selection("tst1", [1], source="archive")
 assert parts[0].source.kind == "archive"
 # a copy of unknown origin (saved by hand) is kept whatever is chosen
 fresh()

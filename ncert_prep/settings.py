@@ -20,7 +20,8 @@ DEFAULTS = {
     "chapter_source": "auto",   # where chapters come from: "auto" (NCERT, then the Internet Archive if NCERT fails), "ncert" or "archive"
     # Sections ticked on the main page (keys of generator.ALL_OPTIONS); remembered between runs.
     "sections": ["summary_basic", "summary", "key_points", "formulas", "one_mark", "short_answer", "long_answer"],
-    "practice_counts": {"m1": 10, "m2": 4, "m3": 4, "m5": 3, "case": 2},   # questions per kind in the practice test
+    # Practice test: questions of each kind per chapter (generator.PRACTICE_COUNTS).
+    "practice_counts": {"m1": 10, "ar": 2, "m2": 6, "m3": 6, "m5": 4, "case": 2},
 }
 
 
@@ -65,7 +66,11 @@ def load() -> dict:
         data = json.loads(SETTINGS_FILE.read_text())
     except (OSError, ValueError):
         data = {}
-    return {**DEFAULTS, **{k: v for k, v in data.items() if k in DEFAULTS}}
+    out = {**DEFAULTS, **{k: v for k, v in data.items() if k in DEFAULTS}}
+    saved = out["practice_counts"]
+    if not isinstance(saved, dict) or "ar" not in saved:   # saved for the old paper layout: use the new sizes
+        out["practice_counts"] = dict(DEFAULTS["practice_counts"])
+    return out
 
 
 def save(changes: dict) -> dict:

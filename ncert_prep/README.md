@@ -13,7 +13,7 @@ official NCERT site (ncert.nic.in), has Claude or Google Gemini write the exam p
 | **Key points** to remember: definitions, formulae, equations, laws | **5-mark questions** |
 | **Formula summary**: every formula with its meaning and use, by topic (maths, physics, chemistry; an empty chapter says so) | |
 | **Quick revision table**: one row per topic (topic, in short, remember) | **Case-based questions**: a passage with sub-questions |
-| **Differences tables**: "difference between X and Y" | **Practice test paper with answer key**: you choose how many 1-, 2-, 3-, 5-mark and case-based questions (default 10/4/4/3/2); it can be ticked on its own (the AI then writes the questions for the paper only), and the answer key is on separate pages at the end |
+| **Differences tables**: "difference between X and Y" | **Practice test paper with answer key**: a school-style test for each chapter, Sections A to E in Q.No / Question / Marks tables, with step marks in the key. You choose how many MCQ, assertion-reason, 2-, 3-, 5-mark and case-based questions (default 10/2/6/6/4/2, 70 marks); it can be ticked on its own (the AI then writes the questions for the paper only), and the answer key is on separate pages at the end |
 
 Summary (basic), summary (detailed), key points, formula summary, 1-, 2/3- and 5-mark questions are ticked at first; the app
 remembers your choice. Each extra section adds time and AI usage per chapter. The practice
@@ -150,7 +150,7 @@ finished are kept. If the app was started from a terminal, the same lines are pr
 
 Notes:
 - Only English-medium books are offered for now. Hindi and Urdu need different PDF fonts and text shaping.
-- Up to 6 chapters per PDF.
+- Up to 6 chapters per PDF, in any order (for example 1, 4 and 5).
 - To pick up new NCERT books, run `.venv/bin/python ncert.py` to refresh `catalog.json`.
 - The model for the API key engine can be changed with the `NCERT_PREP_MODEL` environment variable.
 

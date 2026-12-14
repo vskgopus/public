@@ -10,7 +10,7 @@ from xml.sax.saxutils import escape
 
 from reportlab.lib import colors
 from reportlab.graphics.shapes import Drawing, Line, Polygon, Rect, String
-from reportlab.lib.enums import TA_CENTER
+from reportlab.lib.enums import TA_CENTER, TA_RIGHT
 from reportlab.lib.pagesizes import A4
 from reportlab.lib.styles import ParagraphStyle
 from reportlab.lib.units import mm
@@ -72,6 +72,9 @@ S = {
     "node": ParagraphStyle("node", fontName=FONT, fontSize=9, leading=12, textColor=INK, alignment=TA_CENTER),
     "cbullet": ParagraphStyle("cbullet", fontName=FONT, fontSize=9, leading=12, textColor=INK, leftIndent=9, bulletIndent=0),
     "caption": ParagraphStyle("caption", fontName=FONT, fontSize=8.5, leading=11, textColor=MUTED, alignment=TA_CENTER, spaceAfter=4),
+    "step": ParagraphStyle("step", fontName=FONT, fontSize=11, leading=15.5, textColor=INK),
+    "cell_opt": ParagraphStyle("cell_opt", fontName=FONT, fontSize=10.5, leading=14, textColor=INK, leftIndent=12),
+    "mark": ParagraphStyle("mark", fontName=BOLD, fontSize=9.5, leading=15.5, textColor=colors.HexColor("#b42318"), alignment=TA_RIGHT),
     "passage": ParagraphStyle("passage", fontName=FONT, fontSize=11, leading=15.5, textColor=INK),
 }
 QUESTION_PAGE_BREAKS = ("one_mark", "short_answer", "long_answer", "case_based")
@@ -124,16 +127,54 @@ def _answer(text: str) -> list:
     return out
 
 
-def _question(num, text: str, tag: str = "", options=None, answer: str = "") -> KeepTogether:
-    """num: 1, 2, ... (printed "1.") or a ready label such as "(a)"."""
-    tag_html = f' <font name="{FONT}" size="8.5" color="#52606d">[{escape(tag)}]</font>' if tag else ""
-    label = f"{num}." if isinstance(num, int) else escape(str(num))
-    parts = [Paragraph(f"{label}&nbsp;&nbsp;{_t(text)}{tag_html}", S["q"])]
+def _mark(value) -> str:
+    """0.5 -> "½", 1.5 -> "1½", 2 -> "2"."""
+    value = float(value or 0)
+    whole = int(value)
+    return (str(whole) if whole else "") + ("½" if value - whole >= 0.25 else "") or "0"
+
+
+def _solution(item) -> list:
+    """An answer as plain text, or a marking scheme: steps with their marks on the right, then the boxed final
+    answer. item: the answer text, or a question with "steps"/"final" (results saved earlier have "answer")."""
+    if not isinstance(item, dict):
+        return _answer(item) if item else []
+    steps = [x for x in item.get("steps") or [] if str(x.get("text", "")).strip()]
+    if not steps:
+        return _answer(item["answer"]) if item.get("answer") else []
+    rows = [[Paragraph(_t(re.sub(r"^\s*[-•–]\s+", "", str(x["text"]))), S["step"]),
+             Paragraph(f"[{_mark(x.get('marks'))} M]", S["mark"])] for x in steps]
+    rows[0][0] = Paragraph(f'<font name="{BOLD}" color="#0b6e4f">Ans. </font>' + rows[0][0].text, S["step"])
+    t = Table(rows, colWidths=[WIDTH - 18 - 16 * mm, 16 * mm], hAlign="RIGHT")
+    t.setStyle(TableStyle([("VALIGN", (0, 0), (-1, -1), "BOTTOM"), ("LEFTPADDING", (0, 0), (-1, -1), 0),
+                           ("RIGHTPADDING", (0, 0), (-1, -1), 0), ("TOPPADDING", (0, 0), (-1, -1), 1),
+                           ("BOTTOMPADDING", (0, 0), (-1, -1), 2)]))
+    out = [t]
+    if str(item.get("final") or "").strip():
+        box = Table([[Paragraph(f'<font name="{BOLD}">{_t(item["final"])}</font>', S["step"])]],
+                    colWidths=[WIDTH - 18], hAlign="RIGHT")
+        box.setStyle(TableStyle([("BOX", (0, 0), (-1, -1), 1, ACCENT), ("BACKGROUND", (0, 0), (-1, -1), SOFT),
+                                 ("BOTTOMPADDING", (0, 0), (-1, -1), 5)]))
+        out += [Spacer(1, 2), box]
+    return out
+
+
+def _options(options, style="opt") -> list:
+    out = []
     for i, opt in enumerate(options or []):
         opt = str(opt).strip()
         prefix = "" if re.match(r"^\(?[a-dA-D][).]", opt) else f"({'abcd'[i] if i < 4 else i + 1}) "
-        parts.append(Paragraph(_t(prefix + opt), S["opt"]))
-    parts += _answer(answer)
+        out.append(Paragraph(_t(prefix + opt), S[style]))
+    return out
+
+
+def _question(num, text: str, tag: str = "", options=None, answer="") -> KeepTogether:
+    """num: 1, 2, ... (printed "1.") or a ready label such as "(i)". answer: see _solution."""
+    tag_html = f' <font name="{FONT}" size="8.5" color="#52606d">[{escape(tag)}]</font>' if tag else ""
+    label = f"{num}." if isinstance(num, int) else escape(str(num))
+    parts = [Paragraph(f"{label}&nbsp;&nbsp;{_t(text)}{tag_html}", S["q"])]
+    parts += _options(options)
+    parts += _solution(answer)
     return KeepTogether(parts)
 
 
@@ -345,10 +386,24 @@ def _grid(header: list[str], rows: list[list[str]], widths: list[float], bold_fi
 
 # ------------------------------------------------------------------ chapter
 
+_PARTS = ("i", "ii", "iii", "iv", "v", "vi", "vii", "viii")
+
+
+def _part(j: int) -> str:
+    return f"({_PARTS[j] if j < len(_PARTS) else j + 1})"
+
+
+def _marks_tag(m) -> str:
+    return f"{m} mark{'s' if m != 1 else ''}" if m else ""
+
+
+def _case_total(case: dict) -> int:
+    return sum(int(q.get("marks") or 0) for q in case.get("questions") or [])   # an OR question adds nothing
+
+
 def _case(num, case: dict, answers: bool = True, tag_total: bool = False) -> list:
-    """A case-based question: passage, then sub-questions (a), (b), ..."""
-    qs = case.get("questions") or []
-    total = sum(int(q.get("marks") or 0) for q in qs)
+    """A case-based question: passage, then sub-questions (i), (ii), ..., some with an OR question."""
+    total = _case_total(case)
     label = f"{num}." if isinstance(num, int) else str(num)
     tag = f' <font name="{FONT}" size="8.5" color="#52606d">[{total} marks]</font>' if tag_total and total else ""
     box = Table([[Paragraph(_t(case.get("passage", "")), S["passage"])]], colWidths=[WIDTH - 18])
@@ -357,11 +412,12 @@ def _case(num, case: dict, answers: bool = True, tag_total: bool = False) -> lis
     box.hAlign = "RIGHT"
     out = [KeepTogether([Paragraph(f"{escape(label)}&nbsp;&nbsp;Read the passage and answer the questions that follow.{tag}", S["q"]),
                          Spacer(1, 3), box])]
-    for j, q in enumerate(qs):
+    for j, q in enumerate(case.get("questions") or []):
         m = int(q.get("marks") or 0)
-        out.append(_question(f"({'abcdefgh'[j] if j < 8 else j + 1})", q.get("question", ""),
-                             f"{m} mark{'s' if m != 1 else ''}" if m else "", q.get("options"),
-                             q.get("answer", "") if answers else ""))
+        out.append(_question(_part(j), q.get("question", ""), _marks_tag(m), q.get("options"),
+                             q if answers else ""))
+        for alt in q.get("alternative") or []:
+            out.append(_question("OR", alt.get("question", ""), _marks_tag(m), None, alt if answers else ""))
     return out
 
 
@@ -460,11 +516,11 @@ def _chapter_flow(ch: dict, meta: dict, sections: list[str]) -> list:
         elif key == "short_answer":
             flow += bar("Short Answer Questions (2 / 3 marks)", key)
             for i, q in enumerate(sorted(items, key=lambda q: q["marks"]), 1):
-                flow.append(_question(i, q["question"], f"{q['marks']} marks", None, q["answer"]))
+                flow.append(_question(i, q["question"], f"{q['marks']} marks", None, q))
         elif key == "long_answer":
             flow += bar("Long Answer Questions (5 marks)", key)
             for i, q in enumerate(items, 1):
-                flow.append(_question(i, q["question"], "5 marks", None, q["answer"]))
+                flow.append(_question(i, q["question"], "5 marks", None, q))
         elif key == "case_based":
             flow += bar("Case-Based Questions", key)
             for i, case in enumerate(items, 1):
@@ -481,53 +537,90 @@ def _spread(items: list, k: int) -> list:
     return [items[int(i * len(items) / k)] for i in range(k)]
 
 
-def practice_paper(chapters: list[dict], counts: dict | None = None) -> list[tuple[str, int, list]]:
-    """[(heading, marks per question or 0, questions)] picked from the chapters' questions.
+def practice_paper(chapter: dict, counts: dict | None = None) -> list[tuple[str, int, list]]:
+    """One chapter's test as [(heading, marks per question or 0, [(kind, question)])], picked from its questions.
     counts: how many of each kind (generator.PRACTICE_COUNTS); a kind with 0 is left out."""
     counts = generator.practice_counts(counts)
-    pool = {k: [q for ch in chapters for q in ch.get(k) or []] for k in generator.QUESTION_SECTIONS}
+    pool = {k: list(chapter.get(k) or []) for k in generator.QUESTION_SECTIONS}
+    ar = [q for q in pool["one_mark"] if q.get("kind") == "Assertion-Reason"]
+    mcq = [q for q in pool["one_mark"] if q.get("kind") == "MCQ"]
+    other = [q for q in pool["one_mark"] if q.get("kind") not in ("MCQ", "Assertion-Reason")]
+    first = _spread(mcq, counts["m1"])
+    first += _spread(other, counts["m1"] - len(first))     # too few MCQs: other 1-mark kinds fill the places
+    first += _spread(ar, counts["ar"])
     sa = pool["short_answer"]
-    paper = []
-    if counts["m1"] and pool["one_mark"]:
-        paper.append(("Section A: 1 mark each", 1, [("one", q) for q in _spread(pool["one_mark"], counts["m1"])]))
-    two = _spread([q for q in sa if q.get("marks") == 2], counts["m2"])
-    three = _spread([q for q in sa if q.get("marks") == 3], counts["m3"])
-    if two:
-        paper.append(("Section B: 2 marks each", 2, [("plain", q) for q in two]))
-    if three:
-        paper.append(("Section C: 3 marks each", 3, [("plain", q) for q in three]))
-    if counts["m5"] and pool["long_answer"]:
-        paper.append(("Section D: 5 marks each", 5, [("plain", q) for q in _spread(pool["long_answer"], counts["m5"])]))
-    if counts["case"] and pool["case_based"]:
-        paper.append(("Section E: Case-based questions", 0, [("case", c) for c in _spread(pool["case_based"], counts["case"])]))
-    for i, (heading, _m, qs) in enumerate(paper):   # letters follow the sections actually present
-        paper[i] = (f"Section {'ABCDE'[i]}:" + heading.split(":", 1)[1], _m, qs)
-    return paper
+    groups = [("1 mark each", 1, "one", first),
+              ("2 marks each", 2, "plain", _spread([q for q in sa if q.get("marks") == 2], counts["m2"])),
+              ("3 marks each", 3, "plain", _spread([q for q in sa if q.get("marks") == 3], counts["m3"])),
+              ("5 marks each", 5, "plain", _spread(pool["long_answer"], counts["m5"])),
+              ("Case-based questions", 0, "case", _spread(pool["case_based"], counts["case"]))]
+    present = [g for g in groups if g[3]]            # letters follow the sections actually present
+    return [(f"Section {'ABCDE'[i]}: {title}", marks, [(kind, q) for q in qs])
+            for i, (title, marks, kind, qs) in enumerate(present)]
+
+
+def _paper_total(paper: list) -> int:
+    return sum(m * len(qs) if m else sum(_case_total(c) for _k, c in qs) for _h, m, qs in paper)
+
+
+def _paper_table(rows: list) -> Table:
+    """rows: (question number or "", cell flowables, marks)."""
+    data = [[Paragraph(t, S["cell_h"]) for t in ("Q.No", "Question", "Marks")]]
+    data += [[Paragraph(str(n), S["cell_b"]), cell, Paragraph(str(m), S["cell_b"])] for n, cell, m in rows]
+    t = Table(data, colWidths=[15 * mm, WIDTH - 33 * mm, 18 * mm], repeatRows=1)
+    t.setStyle(TableStyle([("BACKGROUND", (0, 0), (-1, 0), ACCENT), ("VALIGN", (0, 0), (-1, -1), "TOP"),
+                           ("GRID", (0, 0), (-1, -1), 0.5, colors.HexColor("#9fb3c8")),
+                           ("TOPPADDING", (0, 0), (-1, -1), 3), ("BOTTOMPADDING", (0, 0), (-1, -1), 5)]))
+    return t
+
+
+def _cell(text: str, options=None) -> list:
+    return [Paragraph(_t(text), S["step"])] + _options(options, "cell_opt")
 
 
 def _practice_flow(chapters: list[dict], counts: dict | None) -> list:
-    paper = practice_paper(chapters, counts)
-    if not paper:
+    """The school format: for each chapter, sections A to E as Q.No | Question | Marks tables; then the answer
+    key with the marks of each step. Question numbers run on from chapter to chapter."""
+    papers = [(ch, practice_paper(ch, counts)) for ch in chapters]
+    papers = [(ch, p) for ch, p in papers if p]
+    if not papers:
         return []
-    total = sum(m * len(qs) if m else sum(sum(int(x.get("marks") or 0) for x in c.get("questions") or []) for _k, c in qs)
-                for _h, m, qs in paper)
-    chs = ", ".join(str(c["number"]) for c in chapters)
+    chs = ", ".join(str(ch["number"]) for ch, _p in papers)
     flow = [PageBreak(), _section_bar("Practice Test"), Spacer(1, 6),
-            Paragraph(_t(f"Chapter{'s' if len(chapters) > 1 else ''} {chs}  ·  Maximum marks: {total}  ·  "
-                         "Answer all questions. The answer key is on the pages after the test."), S["body"]),
-            Spacer(1, 4)]
+            Paragraph(_t(f"Chapter{'s' if len(papers) > 1 else ''} {chs}  ·  Answer all questions. "
+                         + ("Each chapter is a separate test. " if len(papers) > 1 else "")
+                         + "The answer key is on the pages after the test."), S["body"])]
     key, num = [], 0
-    for heading, marks, qs in paper:
-        flow += [Spacer(1, 6), Paragraph(_t(heading), S["topic"])]
-        for kind, q in qs:
-            num += 1
-            if kind == "case":
-                flow += _case(num, q, answers=False, tag_total=True)
-                key += _case(num, q, answers=True)
-                continue
-            tag = q.get("kind", "") if kind == "one" else ""
-            flow.append(_question(num, q["question"], tag, q.get("options"), ""))
-            key.append(_question(num, q["question"], "", None, q["answer"]))
+    for i, (ch, paper) in enumerate(papers):
+        title = f"Chapter {ch['number']}: {ch['chapter_title']}"
+        flow += ([PageBreak()] if i else [Spacer(1, 4)]) + [
+            Paragraph(_t(f"{title}  ·  Maximum marks: {_paper_total(paper)}"), S["topic"])]
+        key += [Spacer(1, 4), Paragraph(_t(title), S["topic"])]
+        for heading, marks, qs in paper:
+            flow += [Spacer(1, 6), CondPageBreak(40 * mm), Paragraph(_t(heading), S["topic"])]
+            key += [Spacer(1, 6), Paragraph(_t(heading), S["topic"])]
+            rows = []
+            for kind, q in qs:
+                num += 1
+                if kind == "case":
+                    rows.append((num, _cell(q.get("passage", "")), ""))
+                    key.append(Paragraph(f"{num}.&nbsp;&nbsp;Case-based question", S["q"]))
+                    for j, part in enumerate(q.get("questions") or []):
+                        m = int(part.get("marks") or 0)
+                        cell = _cell(f"{_part(j)} {part.get('question', '')}", part.get("options"))
+                        key.append(_question(_part(j), part.get("question", ""), _marks_tag(m), None, part))
+                        for alt in part.get("alternative") or []:
+                            cell += [Paragraph("OR", S["cell_b"])] + _cell(alt.get("question", ""))
+                            key.append(_question("OR", alt.get("question", ""), _marks_tag(m), None, alt))
+                        rows.append(("", cell, m))
+                    continue
+                rows.append((num, _cell(q["question"], q.get("options")), marks))
+                if kind == "one":
+                    solution = {"steps": [{"text": q["answer"], "marks": 1}]}
+                else:
+                    solution = q
+                key.append(_question(num, q["question"], "", None, solution))
+            flow.append(_paper_table(rows))
     return flow + [PageBreak(), _section_bar("Practice Test: Answer Key"), Spacer(1, 4)] + key
 
 

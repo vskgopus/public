@@ -42,6 +42,13 @@
   .step h2 { font: 600 1rem/1.3 var(--display); margin: 0; display: flex; gap: 10px; align-items: baseline; }
   .step h2 .n { font: 500 12px/1 var(--mono); color: var(--margin); letter-spacing: .04em; }
   .row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .chlist { display: flex; flex-wrap: wrap; gap: 8px; }
+  .chlist label { margin: 0; cursor: pointer; }
+  .chlist input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+  .chlist span { display: grid; place-items: center; min-width: 44px; height: 40px; border: 1px solid var(--rule); border-radius: 10px; font-weight: 600; }
+  .chlist input:checked + span { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+  .chlist input:focus-visible + span { outline: 2px solid var(--accent); outline-offset: 2px; }
+  .chlist input:disabled + span { opacity: .4; cursor: not-allowed; }
   @media (max-width: 420px) { .row { grid-template-columns: 1fr; } }
   label { display: grid; gap: 5px; font-size: 13px; font-weight: 600; min-width: 0; }
   select, input { width: 100%; font: inherit; font-weight: 400; color: var(--ink); background: var(--paper);
@@ -115,10 +122,8 @@
           <label for="subject">Subject<select id="subject"></select></label>
         </div>
         <label for="book">Book<select id="book"></select></label>
-        <div class="row">
-          <label for="chf">Chapter from<select id="chf"></select></label>
-          <label for="cht">Chapter to<select id="cht"></select></label>
-        </div>
+        <p class="hint">Chapters (tick any, up to 6)</p>
+        <div class="chlist" id="chs" role="group" aria-label="Chapters"></div>
         <div class="row">
           <label for="pf">Pages from (optional)<input id="pf" type="number" min="1" inputmode="numeric" placeholder="1"></label>
           <label for="pt">Pages to (optional)<input id="pt" type="number" min="1" inputmode="numeric" placeholder="end"></label>
@@ -147,7 +152,8 @@
           <label class="opt"><input type="checkbox" name="sec" value="practice_test" id="sec-test"><span>Practice test paper with answer key<small>can be chosen on its own; the key is on separate pages at the end</small></span></label>
         </fieldset>
         <div class="counts" id="testbox" hidden>
-          <label for="tc-m1">1-mark<input id="tc-m1" data-tc="m1" type="number" min="0" max="40" inputmode="numeric"></label>
+          <label for="tc-m1">MCQ (1 mark)<input id="tc-m1" data-tc="m1" type="number" min="0" max="40" inputmode="numeric"></label>
+          <label for="tc-ar">Assertion-Reason<input id="tc-ar" data-tc="ar" type="number" min="0" max="10" inputmode="numeric"></label>
           <label for="tc-m2">2-mark<input id="tc-m2" data-tc="m2" type="number" min="0" max="20" inputmode="numeric"></label>
           <label for="tc-m3">3-mark<input id="tc-m3" data-tc="m3" type="number" min="0" max="20" inputmode="numeric"></label>
           <label for="tc-m5">5-mark<input id="tc-m5" data-tc="m5" type="number" min="0" max="15" inputmode="numeric"></label>
@@ -198,7 +204,8 @@ let running = null;
 
 // ---------------------------------------------------------------- choosing
 function book() { return CATALOG[$("cls").value][$("subject").value].find(b => b[0] === $("book").value); }
-function chapters() { const a = +$("chf").value, b = +$("cht").value, out = []; for (let i = a; i <= b; i++) out.push(i); return out; }
+const MAX_CHAPTERS = 6;
+const chapters = () => [...document.querySelectorAll("#chs input:checked")].map(i => +i.value);   // any chapters, in book order
 const code = n => `${book()[0]}${pad(n)}`;
 function fillSubjects() {
   const subs = Object.keys(CATALOG[$("cls").value]).sort();
@@ -208,9 +215,9 @@ function fillSubjects() {
 }
 function fillBooks() { fill($("book"), CATALOG[$("cls").value][$("subject").value].map(b => [b[0], b[1]])); fillChapters(); }
 function fillChapters() {
-  const [, , first, last] = book(); const chs = [];
-  for (let i = first; i <= last; i++) chs.push([i, `Chapter ${i}`]);
-  fill($("chf"), chs); fill($("cht"), chs); update();
+  const [, , first, last] = book(); const rows = [];
+  for (let i = first; i <= last; i++) rows.push(`<label><input type="checkbox" name="ch" value="${i}"${i === first ? " checked" : ""}><span>${i}</span></label>`);
+  $("chs").innerHTML = rows.join(""); update();
 }
 const SEC = () => [...document.querySelectorAll("input[name=sec]")];
 const TC = () => [...document.querySelectorAll("[data-tc]")];
@@ -219,8 +226,8 @@ const testKinds = c => DATA.questionSections.filter(k => Object.entries(c).some(
 const chosen = () => SEC().filter(x => x.checked).map(x => x.value);
 
 function update() {
-  if (+$("cht").value < +$("chf").value) $("cht").value = $("chf").value;
   const ns = chapters();
+  document.querySelectorAll("#chs input").forEach(i => i.disabled = !i.checked && ns.length >= MAX_CHAPTERS);
   $("files").innerHTML = ns.map(n => {
     const c = code(n), have = FILES.has(c);
     return `<li><a href="${DATA.chapterUrl.replace("{code}", book()[0]).replace("{nn}", pad(n))}" target="_blank" rel="noopener"><span>Chapter ${n}<br><span class="code">${c}.pdf</span></span>` +
@@ -256,7 +263,7 @@ const SAVED = "ncert-pro-choices";
   let c = {};
   try { c = JSON.parse(localStorage.getItem(SAVED) || "{}"); } catch { /* none saved */ }
   SEC().forEach(x => x.checked = (c.sections || DATA.defaultSections).includes(x.value));
-  TC().forEach(i => i.value = (c.counts || DATA.practiceCounts)[i.dataset.tc] ?? DATA.practiceCounts[i.dataset.tc]);
+  TC().forEach(i => i.value = (c.counts && "ar" in c.counts ? c.counts : DATA.practiceCounts)[i.dataset.tc] ?? DATA.practiceCounts[i.dataset.tc]);
 })();
 const choicesChanged = () => { try { localStorage.setItem(SAVED, JSON.stringify({ sections: chosen(), counts: testCounts() })); } catch { /* private mode */ } update(); };
 SEC().forEach(x => x.onchange = choicesChanged); TC().forEach(i => i.oninput = choicesChanged);
@@ -264,8 +271,7 @@ const clsKeys = Object.keys(CATALOG);
 fill($("cls"), clsKeys.map(c => [c, clsLabel(c)]));
 $("cls").value = clsKeys.includes("10") ? "10" : clsKeys[0];
 $("cls").onchange = fillSubjects; $("subject").onchange = fillBooks; $("book").onchange = fillChapters;
-["chf", "cht"].forEach(id => $(id).addEventListener("change", update));
-$("cht").addEventListener("change", () => { if (+$("cht").value < +$("chf").value) { $("chf").value = $("cht").value; update(); } });
+$("chs").onchange = update;
 fillSubjects();
 
 // ---------------------------------------------------------------- Claude, through the page's "sample" capability
@@ -344,6 +350,7 @@ $("go").onclick = async () => {
   const fail = m => { $("status").hidden = false; $("state").innerHTML = `<span class="error">${esc(m)}</span>`; };
   if (!SAMPLE) return fail("Open this page on claude.ai, signed in, to prepare the material with your Claude account.");
   const ns = chapters(), options = chosen(), counts = testCounts();
+  if (!ns.length) return fail("Tick at least one chapter.");
   const missing = ns.filter(n => !FILES.has(code(n)));
   if (missing.length) return fail(`First download ${missing.map(n => code(n) + ".pdf").join(", ")} from NCERT (step 3), then choose ${missing.length > 1 ? "them" : "it"}.`);
   if (!options.length || (options.includes(DATA.practiceTest) && !testKinds(counts).length)) return fail($("secmsg").textContent);

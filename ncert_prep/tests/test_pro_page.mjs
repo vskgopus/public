@@ -64,6 +64,7 @@ try {
   await page.goto(url);
   const ticked = () => page.$$eval("input[name=sec]:checked", e => e.map(x => x.value));
   const prompts = () => page.evaluate(() => window.PROMPTS);
+  const only = async n => { await page.$$eval("#chs input", (boxes, v) => { for (const b of boxes) b.checked = b.value === v; }, String(n)); await page.dispatchEvent("#chs", "change"); };
   const run = async () => { await page.click("#go"); await page.waitForFunction(() => !document.getElementById("go").disabled && document.getElementById("state").textContent.length > 0, null, { timeout: 15000 }); };
 
   assert(JSON.stringify(await ticked()) === JSON.stringify(["summary_basic", "summary", "key_points", "formulas", "one_mark", "short_answer", "long_answer"]), "defaults match the app: " + await ticked());
@@ -102,15 +103,21 @@ try {
 
   // an answer cut off by the length limit is asked again once, for less
   await page.check("input[value=key_points]"); await page.uncheck("#sec-test");
-  await page.selectOption("#chf", "2"); await page.selectOption("#cht", "2");
+  await only(2);
   await page.setInputFiles("#pdfs", { name: "jesc102.pdf", mimeType: "application/pdf", buffer: Buffer.from("%PDF-1.4 fake") });
   await page.evaluate(() => { window.PROMPTS.length = 0; window.FAIL = ["invalid_json"]; });
   await run();
   p = await prompts();
   assert(p.length === 2 && p[1].includes("about half as many items") && await page.isVisible("#doc"), "retried once for less, then done");
 
+  // chapters in any order: 1 and 3, not 2
+  await page.check('#chs input[value="1"]', { force: true }); await page.check('#chs input[value="3"]', { force: true });
+  await page.uncheck('#chs input[value="2"]', { force: true });
+  assert((await page.textContent("#files")).includes("jesc101.pdf") && (await page.textContent("#files")).includes("jesc103.pdf")
+         && !(await page.textContent("#files")).includes("jesc102.pdf"), "files asked for the ticked chapters only");
+
   // usage limit: a clear message
-  await page.selectOption("#chf", "1"); await page.selectOption("#cht", "1"); await page.check("input[value=differences]");
+  await only(1); await page.check("input[value=differences]");
   await page.evaluate(() => { window.FAIL = ["rate_limited"]; });
   await run();
   assert((await page.textContent("#state")).includes("usage limit"), "usage limit explained: " + await page.textContent("#state"));

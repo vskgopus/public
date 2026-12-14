@@ -397,9 +397,9 @@ print("OK - other failures also fall back, and the quota that ran out is shown")
 # --- a failed run offers a prompt for a chat AI, made from the ticked options
 assert "Part 1. One Mark Questions" in st["manual"] and "Part 2." not in st["manual"], st["manual"]
 assert "Chapter 8" in st["manual"] and "Answer Key" in st["manual"] and "{" not in st["manual"], st["manual"]
-text = generator.manual_prompt(["summary_basic", "practice_test"], {"m1": 5, "m2": 0, "m3": 0, "m5": 2, "case": 0},
-                               cls="10", subject="Science", book="Science", ch_from=1, p_from=2, p_to=6)
-assert "exactly: 5 1-mark questions, 2 5-mark questions." in text and "only pages 2 to 6" in text, text
+text = generator.manual_prompt(["summary_basic", "practice_test"], {"m1": 5, "ar": 1, "m2": 0, "m3": 0, "m5": 2, "case": 0},
+                               cls="10", subject="Science", book="Science", chapters=[1], p_from=2, p_to=6)
+assert "exactly these per chapter: 5 MCQs, 1 assertion-reason questions, 2 5-mark questions." in text and "only pages 2 to 6" in text, text
 assert "Part 2. Practice Test" in text and "One Mark Questions" not in text and "{" not in text, text
 assert set(generator.MANUAL["sections"]) == set(generator.SECTIONS)
 print("OK - the prompt to copy follows the ticked options")

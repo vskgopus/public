@@ -354,9 +354,9 @@ def split_part(part: ChapterPart, max_pages: int) -> list[ChapterPart]:
     return pieces
 
 
-def load_selection(code: str, first: int, last: int, page_from: int | None = None,
+def load_selection(code: str, chapters: list[int], page_from: int | None = None,
                    page_to: int | None = None, log=None, source: str = "auto") -> list[ChapterPart]:
-    """Download chapters first..last of a book.
+    """Download the chosen chapters of a book (any numbers, not only a run of them).
 
     page_from/page_to (1-based, inclusive, optional) pick pages counted across the
     selected chapters taken together - e.g. chapters 1-2 with pages 5-20.
@@ -365,7 +365,7 @@ def load_selection(code: str, first: int, last: int, page_from: int | None = Non
     offset = 0  # pages seen in earlier chapters
     lo = (page_from or 1) - 1
     hi = (page_to or 10**9) - 1
-    for n in range(first, last + 1):
+    for n in chapters:
         data = download_chapter_pdf(code, n, log=log, source=source)
         total = len(PdfReader(io.BytesIO(data)).pages)
         a, b = max(lo - offset, 0), min(hi - offset, total - 1)

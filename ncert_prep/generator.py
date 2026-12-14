@@ -17,6 +17,17 @@ MODEL = os.environ.get("NCERT_PREP_MODEL", "claude-opus-5-5")
 _STR = {"type": "string"}
 _STRS = {"type": "array", "items": _STR}
 
+# A marking scheme, as in school answer keys: the answer in steps with the marks of each, then the final answer.
+_STEPS = {"type": "array",
+          "description": "Marking-scheme steps in order; their marks add up to the marks of the question",
+          "items": {"type": "object", "additionalProperties": False, "required": ["text", "marks"],
+                    "properties": {"text": {"type": "string", "description": "One step or point, on its own"},
+                                   "marks": {"type": "number", "description": "0.5, 1, 1.5 or 2"}}}}
+_FINAL = {"type": "string", "description": "The final answer or one-line conclusion, printed in a box"}
+_MARKING = ("Give the answer as a marking scheme: steps (one step or point per item, in order, each with the "
+            "marks it earns in halves: 0.5, 1, 1.5 or 2; the step marks add up exactly to the question's marks) "
+            "and final (the final answer or a one-line conclusion).")
+
 SECTIONS = {
     "summary_basic": {
         "label": "Summary notes (basic)",
@@ -178,34 +189,36 @@ SECTIONS = {
         "prompt": "one_mark - every 1-mark question that could reasonably be asked: MCQs (4 options, answer "
                   "gives the correct option letter and text), fill in the blanks, true/false (with the "
                   "correction when false), very short answers, and assertion-reason (use the standard CBSE "
-                  "four options). Aim for wide coverage: roughly 30-50 for a full chapter, fewer for a short "
-                  "page range.",
+                  "four options). Aim for wide coverage: roughly 30-50 for a full chapter (at least 15 of them MCQs "
+                  "and at least 4 assertion-reason), fewer for a short page range.",
     },
     "short_answer": {
         "label": "2- and 3-mark questions",
         "schema": {
             "type": "array",
             "description": "2-mark and 3-mark questions",
-            "items": {"type": "object", "additionalProperties": False, "required": ["marks", "question", "answer"],
+            "items": {"type": "object", "additionalProperties": False,
+                      "required": ["marks", "question", "steps", "final"],
                       "properties": {"marks": {"type": "integer", "enum": [2, 3]}, "question": _STR,
-                                     "answer": _STR}},
+                                     "steps": _STEPS, "final": _FINAL}},
         },
         "prompt": "short_answer - 2-mark and 3-mark questions with model answers at the right length "
                   "(2 marks ≈ 2-3 points / 30-50 words, 3 marks ≈ 3-4 points / 50-80 words). Include all "
                   "relevant NCERT in-text and end-of-chapter exercise questions plus other likely questions, "
-                  "including numericals with full working where the subject has them. Roughly 15-30.",
+                  "including numericals with full working where the subject has them. Roughly 15-30, with at least "
+                  "8 of each kind for a full chapter. " + _MARKING,
     },
     "long_answer": {
         "label": "5-mark questions",
         "schema": {
             "type": "array",
             "description": "5-mark questions",
-            "items": {"type": "object", "additionalProperties": False, "required": ["question", "answer"],
-                      "properties": {"question": _STR, "answer": _STR}},
+            "items": {"type": "object", "additionalProperties": False, "required": ["question", "steps", "final"],
+                      "properties": {"question": _STR, "steps": _STEPS, "final": _FINAL}},
         },
         "prompt": "long_answer - 5-mark questions with complete model answers (5+ points / 120-200 words, "
                   "with derivations, worked steps, diagram descriptions or case-based reasoning as the "
-                  "subject needs). Include the long NCERT exercise questions. Roughly 6-12.",
+                  "subject needs). Include the long NCERT exercise questions. Roughly 6-12. " + _MARKING,
     },
     "case_based": {
         "label": "Case-based questions",
@@ -218,18 +231,27 @@ SECTIONS = {
                     "passage": _STR,
                     "questions": {"type": "array", "items": {
                         "type": "object", "additionalProperties": False,
-                        "required": ["marks", "question", "options", "answer"],
+                        "required": ["marks", "question", "options", "steps", "final", "alternative"],
                         "properties": {"marks": {"type": "integer", "enum": [1, 2, 3, 4]}, "question": _STR,
                                        "options": {"type": "array", "items": _STR,
                                                    "description": "Four options for an MCQ, else empty"},
-                                       "answer": _STR}}},
+                                       "steps": _STEPS, "final": _FINAL,
+                                       "alternative": {
+                                           "type": "array",
+                                           "description": "For the 2-mark part, one OR question of the same marks; "
+                                                          "empty for the other parts",
+                                           "items": {"type": "object", "additionalProperties": False,
+                                                     "required": ["question", "steps", "final"],
+                                                     "properties": {"question": _STR, "steps": _STEPS,
+                                                                    "final": _FINAL}}}}}},
                 },
             },
         },
         "prompt": "case_based - case-based (source-based) questions in the style of recent CBSE papers for "
                   "this subject: a short passage, situation, data or experiment description based on the "
-                  "pages (80-150 words), followed by 3-4 sub-questions with marks and full answers, "
-                  "usually totalling 4 marks. Roughly 3-5 cases for a full chapter.",
+                  "pages (80-150 words), followed by exactly 3 sub-questions worth 4 marks in all: the first "
+                  "1 mark, the second 1 mark, the third 2 marks with an alternative (OR) question of 2 marks "
+                  "that the student may answer instead. Roughly 3-5 cases for a full chapter. " + _MARKING,
     },
 }
 
@@ -242,9 +264,10 @@ COUNT_WORDS = {"summary_basic": "basic summary topics", "summary": "topics", "di
 PRACTICE_TEST = "practice_test"
 QUESTION_SECTIONS = ("one_mark", "short_answer", "long_answer", "case_based")
 # The practice test is a paper of chosen size: how many questions of each kind (0 leaves the kind out).
-PRACTICE_COUNTS = {"m1": 10, "m2": 4, "m3": 4, "m5": 3, "case": 2}
-PRACTICE_LIMITS = {"m1": 40, "m2": 20, "m3": 20, "m5": 15, "case": 6}
-_COUNT_SECTION = {"m1": "one_mark", "m2": "short_answer", "m3": "short_answer", "m5": "long_answer",
+# Counts are per chapter. m1: MCQs, ar: assertion-reason (both 1 mark, Section A of the school format).
+PRACTICE_COUNTS = {"m1": 10, "ar": 2, "m2": 6, "m3": 6, "m5": 4, "case": 2}
+PRACTICE_LIMITS = {"m1": 40, "ar": 10, "m2": 20, "m3": 20, "m5": 15, "case": 6}
+_COUNT_SECTION = {"m1": "one_mark", "ar": "one_mark", "m2": "short_answer", "m3": "short_answer", "m5": "long_answer",
                   "case": "case_based"}
 DEFAULT_SECTIONS = ["summary_basic", "summary", "key_points", "formulas", "one_mark", "short_answer", "long_answer"]
 ALL_OPTIONS = list(SECTIONS) + [PRACTICE_TEST]
@@ -314,7 +337,8 @@ word the first time you use it.
 Formatting rules (the output is printed, not rendered as Markdown):
 - Plain text only. No Markdown, no LaTeX, no asterisks or hashes.
 - Write formulae and equations with Unicode: H₂O, x², √2, π, ≤, ≥, →, ⇌, Δ, θ, ½, a/b.
-- Inside an answer, put each step or point on its own line, starting the line with "- ".
+- Inside an answer, put each step or point on its own line, starting the line with "- ". Where the \
+answer is a list of steps with marks, each item is one step, without "- ".
 - Never reference figures by number; describe them in words if needed."""
 
 INTRO = """Prepare exam preparation material for CBSE Class {cls}, {subject}, \
@@ -370,27 +394,37 @@ MANUAL = {
                     "true/false (correct the false ones), very short answer and assertion-reason (standard CBSE "
                     "four options).",
         "short_answer": "2 and 3 Mark Questions\n15 to 30 questions with model answers (2 marks: 30 to 50 words; "
-                        "3 marks: 50 to 80 words), including the NCERT in-text and exercise questions.",
+                        "3 marks: 50 to 80 words), including the NCERT in-text and exercise questions. Show the marks "
+                        "of each step.",
         "long_answer": "5 Mark Questions\n6 to 12 questions with complete model answers (120 to 200 words), "
-                       "including the long NCERT exercise questions.",
-        "case_based": "Case-Based Questions\n3 to 5 cases: a passage of 80 to 150 words, then 3 or 4 sub-questions "
-                      "with marks, usually totalling 4.",
+                       "including the long NCERT exercise questions. Show the marks of each step.",
+        "case_based": "Case-Based Questions\n3 to 5 cases: a passage of 80 to 150 words, then 3 sub-questions "
+                      "of 1, 1 and 2 marks, the 2-mark one with an OR choice. Show the marks of each step.",
     },
-    "test": "Practice Test\nA question paper with new numbering, with exactly: {list}. Show the marks and the "
-            "total, and give its own answer key after the paper.",
-    "testKinds": {"m1": "1-mark questions", "m2": "2-mark questions", "m3": "3-mark questions",
+    "test": "Practice Test\nA question paper for each chapter, with exactly these per chapter: {list}. Set it "
+            "as Section A (MCQ and assertion-reason, 1 mark each), then one section for each higher mark, then "
+            "case-based; number the questions continuously and lay each section out as a table: Q.No | Question "
+            "| Marks. Show the total, and give an answer key after the paper with the marks of each step and the "
+            "final answer marked clearly.",
+    "testKinds": {"m1": "MCQs", "ar": "assertion-reason questions", "m2": "2-mark questions", "m3": "3-mark questions",
                   "m5": "5-mark questions", "case": "case-based questions"},
 }
 
 
-def manual_prompt(selected, counts=None, *, cls, subject, book, ch_from, ch_to=None, p_from=None, p_to=None) -> str:
+def chapter_list(chapters) -> str:
+    """[1] -> "1"; [1, 2, 3] -> "1 to 3"; [1, 4, 5] -> "1, 4 and 5"."""
+    ns = [str(n) for n in chapters]
+    if len(ns) > 2 and int(ns[-1]) - int(ns[0]) == len(ns) - 1:
+        return f"{ns[0]} to {ns[-1]}"
+    return ", ".join(ns[:-1]) + " and " + ns[-1] if len(ns) > 1 else ns[0]
+
+
+def manual_prompt(selected, counts=None, *, cls, subject, book, chapters, p_from=None, p_to=None) -> str:
     """The text to paste into a chat AI for the ticked options. web/app.js builds the same from data.js."""
-    ch_to = ch_to or ch_from
-    chapter = f"Chapter {ch_from}"
-    if ch_to != ch_from:
-        chapter = f"the attached chapter (one of Chapters {ch_from} to {ch_to})"
+    one = len(chapters) == 1
+    chapter = f"Chapter {chapters[0]}" if one else f"the attached chapter (one of Chapters {chapter_list(chapters)})"
     pages = ""
-    if ch_to == ch_from and (p_from or p_to):
+    if one and (p_from or p_to):
         pages = f", only pages {p_from or 1} to {p_to or 'the end'} of the PDF"
     parts = [MANUAL["sections"][k] for k in claude_sections(selected)]
     if PRACTICE_TEST in selected:

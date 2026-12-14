@@ -156,7 +156,7 @@ def calls_so_far():
 
 for bad, why, extra in (([], "nothing ticked", {}), (["summary", "pictures"], "unknown section", {}),
                         (["practice_test"], "practice test with every count 0",
-                         {"practice_counts": {"m1": 0, "m2": 0, "m3": 0, "m5": 0, "case": 0}}),
+                         {"practice_counts": {"m1": 0, "ar": 0, "m2": 0, "m3": 0, "m5": 0, "case": 0}}),
                         (["practice_test"], "a count out of range", {"practice_counts": {"m1": 99}}),
                         (["practice_test"], "an unknown count", {"practice_counts": {"x": 1}})):
     r = client.post("/api/jobs", json={"cls": "10", "subject": "Science", "book": "jesc1", "chapter_from": "1",
@@ -237,12 +237,56 @@ n_calls = len(calls_so_far())
 st = run_job(sections=["summary_basic", "summary"])
 assert st["status"] == "done" and len(calls_so_far()) == n_calls, "now saved: no new request"
 
-# Practice test: sizes come from the counts; a count of 0 leaves a kind out.
-paper = pdf_render.practice_paper([FULL], {"m2": 0, "m3": 0, "case": 0})
+# Practice test: one per chapter, sizes come from the counts (school format: Sections A to E); 0 leaves a kind out.
+paper = pdf_render.practice_paper(FULL)
+assert [h.split(":")[0] for h, _m, _q in paper] == [f"Section {x}" for x in "ABCDE"], paper
+assert [len(q) for _h, _m, q in paper[:4]] == [12, 6, 6, 4], "defaults: 10 MCQ + 2 A-R, 6, 6, 4"
+assert [q["kind"] for _k, q in paper[0][2]] == ["MCQ"] * 10 + ["Assertion-Reason"] * 2, "MCQs, then assertion-reason"
+assert pdf_render._paper_total(paper) == 12 + 12 + 18 + 20 + 4 * len(FULL["case_based"]), "an OR question adds no marks"
+paper = pdf_render.practice_paper(FULL, {"m2": 0, "m3": 0, "case": 0})
 assert [h for h, _m, _q in paper] == ["Section A: 1 mark each", "Section B: 5 marks each"], paper
-assert len(paper[0][2]) == 10 and len(paper[1][2]) == 3
-paper = pdf_render.practice_paper([FULL], {"m1": 3})
-assert len(paper[0][2]) == 3, "the 1-mark count should be used"
+assert len(paper[1][2]) == 4
+paper = pdf_render.practice_paper(FULL, {"m1": 3})
+assert len(paper[0][2]) == 5, "3 MCQs and 2 assertion-reason"
+paper = pdf_render.practice_paper(FULL, {"m1": 15, "ar": 0})
+assert [q["kind"] for _k, q in paper[0][2]][:13] == ["MCQ"] * 13 and len(paper[0][2]) == 15, "other 1-mark kinds fill in"
+
+# Marking scheme: steps with their marks and a boxed final answer; results saved earlier only have "answer".
+assert [pdf_render._mark(x) for x in (0.5, 1, 1.5, 2)] == ["½", "1", "1½", "2"]
+assert pdf_render._solution({"answer": "Plain."}) and not pdf_render._solution({})
+stepped = {"marks": 2, "question": "What is a balanced equation?", "final": "Equal atoms on both sides.",
+           "steps": [{"text": "Same number of atoms of each element.", "marks": 1.5}, {"text": "Mass is conserved.", "marks": 0.5}]}
+out = Path(tempfile.mkdtemp()) / "steps.pdf"
+pdf_render.render_pdf({"cls": "10", "subject": "Science", "book": "Science"},
+                      [FULL | {"number": n, "url": "x", "short_answer": [stepped]} for n in (1, 2)], out,
+                      ["short_answer", "practice_test"])
+text = "\n".join(p.extract_text() for p in PdfReader(out).pages)
+for word in ("Q.No", "Marks", "[1½ M]", "[½ M]", "Equal atoms on both sides.", "OR", "(iii)", "Chapter 2:", "Maximum marks"):
+    assert word in text, word
+
+# Sizes saved for the old paper layout (no "ar") give way to the new defaults.
+import settings  # noqa: E402
+keep = settings.load()["practice_counts"]
+settings.save({"practice_counts": {"m1": 10, "m2": 4, "m3": 4, "m5": 3, "case": 2}})
+assert settings.load()["practice_counts"] == generator.PRACTICE_COUNTS == settings.DEFAULTS["practice_counts"]
+settings.save({"practice_counts": keep})
+print("OK - school-format practice test and marking schemes")
+
+# Chapters in any order: 1, 4 and 5 (not 2 or 3), each once, in book order.
+assert generator.chapter_list([1, 4, 5]) == "1, 4 and 5" and generator.chapter_list([1, 2, 3]) == "1 to 3"
+assert generator.chapter_list([2]) == "2" and generator.chapter_list([1, 2]) == "1 and 2"
+for bad in ([], [99], [1, 2, 3, 4, 5, 6, 7], "1,4"):
+    r = client.post("/api/jobs", json={"cls": "10", "subject": "Science", "book": "jesc1", "chapters": bad,
+                                       "sections": ["key_points"]}, headers=H, base_url=BASE)
+    assert r.status_code == 400, (bad, r.get_json())
+st = run_job(sections=["key_points"], chapters=[5, 1, 4, 4])
+assert st["status"] == "done", st
+said = "\n".join(st["log"])
+assert "Downloading chapters 1, 4 and 5 of" in said, said
+pdf = Path(webapp.JOBS[list(webapp.JOBS)[-1]]["file"])
+text = "\n".join(p.extract_text() for p in PdfReader(pdf).pages)
+assert "Ch1_4_5" in pdf.name and all(f"Chapter {n}:" in text for n in (1, 4, 5)) and "Chapter 2:" not in text, pdf.name
+print("OK - chapters chosen in any order")
 
 # The practice test on its own: the AI writes the questions, the PDF holds only the paper and its key.
 before = len(calls_so_far())

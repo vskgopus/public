@@ -223,7 +223,9 @@
      "marks": 2,
      "question": "Write the balanced chemical equation and name the brown solid.",
      "options": [],
-     "answer": "- 2FeSO₄(s) → Fe₂O₃(s) + SO₂(g) + SO₃(g)\n- The brown solid is ferric oxide, Fe₂O₃."
+     "steps": [{"text": "2FeSO₄(s) → Fe₂O₃(s) + SO₂(g) + SO₃(g)", "marks": 1.5}, {"text": "The brown solid is ferric oxide.", "marks": 0.5}],
+     "final": "The brown solid is Fe₂O₃.",
+     "alternative": [{"question": "What is seen when lead nitrate is heated?", "steps": [{"text": "Brown fumes of nitrogen dioxide are given off.", "marks": 2}], "final": ""}]
     }
    ]
   }
