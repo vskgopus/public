@@ -27,13 +27,31 @@ function answer(text) {
   return html + (inList ? "</ul>" : "") + "</div>";
 }
 
+// 0.5 -> "½", 1.5 -> "1½", 2 -> "2"
+function mark(value) {
+  const v = +value || 0, whole = Math.floor(v);
+  return (whole ? String(whole) : "") + (v - whole >= 0.25 ? "½" : "") || "0";
+}
+
+// An answer as plain text, or a marking scheme: steps with their marks on the right, then the boxed final answer.
+// item: the answer text, or a question with "steps"/"final" (results saved earlier have "answer").
+function solution(item) {
+  if (!item || typeof item !== "object") return item ? answer(item) : "";
+  const steps = (item.steps || []).filter(x => String(x.text ?? "").trim());
+  if (!steps.length) return item.answer ? answer(item.answer) : "";
+  const rows = steps.map((x, i) => `<div class="step"><span>${i ? "" : '<span class="ans-label">Ans.</span> '}${esc(strip(String(x.text).replace(/^\s*[-•–]\s+/, "")))}</span><span class="mk">[${mark(x.marks)} M]</span></div>`).join("");
+  const final = String(item.final ?? "").trim();
+  return `<div class="ans">${rows}${final ? `<div class="final">${esc(strip(final))}</div>` : ""}</div>`;
+}
+
+const optionList = options => (options || []).map((o, i) => {
+  o = String(o).trim();
+  const prefix = /^\(?[a-dA-D][).]/.test(o) ? "" : `(${"abcd"[i] ?? i + 1}) `;
+  return `<div class="opt">${esc(strip(prefix + o))}</div>`;
+}).join("");
+
 function question(label, text, tag = "", options = [], ans = "") {
-  const opts = (options || []).map((o, i) => {
-    o = String(o).trim();
-    const prefix = /^\(?[a-dA-D][).]/.test(o) ? "" : `(${"abcd"[i] ?? i + 1}) `;
-    return `<div class="opt">${esc(strip(prefix + o))}</div>`;
-  }).join("");
-  return `<div class="q keep"><div class="qtext"><b>${esc(label)}</b> ${esc(strip(text))}${tag ? ` <span class="tag">[${esc(tag)}]</span>` : ""}</div>${opts}${ans ? answer(ans) : ""}</div>`;
+  return `<div class="q keep"><div class="qtext"><b>${esc(label)}</b> ${esc(strip(text))}${tag ? ` <span class="tag">[${esc(tag)}]</span>` : ""}</div>${optionList(options)}${solution(ans)}</div>`;
 }
 
 // ------------------------------------------------------------------ diagrams
@@ -82,13 +100,18 @@ function grid(header, rows, firstBold = true) {
   return `<table class="grid"><thead><tr>${header.map(h => `<th>${esc(h)}</th>`).join("")}</tr></thead><tbody>${rows.map(r => `<tr>${r.map((c, i) => `<td${firstBold && !i ? ' class="b"' : ""}>${esc(strip(c))}</td>`).join("")}</tr>`).join("")}</tbody></table>`;
 }
 
+const partLabel = j => `(${["i", "ii", "iii", "iv", "v", "vi", "vii", "viii"][j] ?? j + 1})`;
+const marksTag = m => m ? `${m} mark${m === 1 ? "" : "s"}` : "";
+const caseTotal = c => (c.questions || []).reduce((s, q) => s + (+q.marks || 0), 0);   // an OR question adds nothing
+
+// A case-based question: passage, then sub-questions (i), (ii), ..., some with an OR question.
 function caseBlock(label, c, answers = true, totalTag = false) {
-  const qs = c.questions || [];
-  const total = qs.reduce((s, q) => s + (+q.marks || 0), 0);
+  const total = caseTotal(c);
   let html = `<div class="keep"><div class="qtext"><b>${esc(label)}</b> Read the passage and answer the questions that follow.${totalTag && total ? ` <span class="tag">[${total} marks]</span>` : ""}</div><div class="passage">${esc(c.passage || "")}</div></div>`;
-  qs.forEach((q, j) => {
+  (c.questions || []).forEach((q, j) => {
     const m = +q.marks || 0;
-    html += question(`(${"abcdefgh"[j] ?? j + 1})`, q.question || "", m ? `${m} mark${m === 1 ? "" : "s"}` : "", q.options, answers ? q.answer : "");
+    html += question(partLabel(j), q.question || "", marksTag(m), q.options, answers ? q : "");
+    for (const alt of q.alternative || []) html += question("OR", alt.question || "", marksTag(m), [], answers ? alt : "");
   });
   return html;
 }
@@ -127,9 +150,9 @@ function chapterHtml(ch, sections) {
     } else if (key === "one_mark") {
       html += bar("One Mark Questions (1 mark each)", key) + items.map((q, i) => question(`${i + 1}.`, q.question, q.kind, q.options, q.answer)).join("");
     } else if (key === "short_answer") {
-      html += bar("Short Answer Questions (2 / 3 marks)", key) + [...items].sort((a, b) => a.marks - b.marks).map((q, i) => question(`${i + 1}.`, q.question, `${q.marks} marks`, [], q.answer)).join("");
+      html += bar("Short Answer Questions (2 / 3 marks)", key) + [...items].sort((a, b) => a.marks - b.marks).map((q, i) => question(`${i + 1}.`, q.question, `${q.marks} marks`, [], q)).join("");
     } else if (key === "long_answer") {
-      html += bar("Long Answer Questions (5 marks)", key) + items.map((q, i) => question(`${i + 1}.`, q.question, "5 marks", [], q.answer)).join("");
+      html += bar("Long Answer Questions (5 marks)", key) + items.map((q, i) => question(`${i + 1}.`, q.question, "5 marks", [], q)).join("");
     } else if (key === "case_based") {
       html += bar("Case-Based Questions", key) + items.map((c, i) => caseBlock(`${i + 1}.`, c, true, true)).join("");
     }
@@ -141,35 +164,72 @@ function chapterHtml(ch, sections) {
 
 const spread = (items, k) => items.length <= k ? [...items] : Array.from({ length: k }, (_, i) => items[Math.floor(i * items.length / k)]);
 
-export function practicePaper(chapters, counts = DATA.practiceCounts) {
+// One chapter's test as [heading, marks per question or 0, [[kind, question]]], like practice_paper() in pdf_render.py.
+export function practicePaper(chapter, counts = DATA.practiceCounts) {
   const c = { ...DATA.practiceCounts, ...counts };
   const pool = {};
-  for (const k of DATA.questionSections) pool[k] = chapters.flatMap(ch => ch[k] || []);
-  const paper = [];
-  if (c.m1 && pool.one_mark.length) paper.push(["1 mark each", 1, spread(pool.one_mark, c.m1).map(q => ["one", q])]);
-  const two = spread(pool.short_answer.filter(q => q.marks === 2), c.m2), three = spread(pool.short_answer.filter(q => q.marks === 3), c.m3);
-  if (two.length) paper.push(["2 marks each", 2, two.map(q => ["plain", q])]);
-  if (three.length) paper.push(["3 marks each", 3, three.map(q => ["plain", q])]);
-  if (c.m5 && pool.long_answer.length) paper.push(["5 marks each", 5, spread(pool.long_answer, c.m5).map(q => ["plain", q])]);
-  if (c.case && pool.case_based.length) paper.push(["Case-based questions", 0, spread(pool.case_based, c.case).map(q => ["case", q])]);
-  return paper.map(([h, m, qs], i) => [`Section ${"ABCDE"[i]}: ${h}`, m, qs]);
+  for (const k of DATA.questionSections) pool[k] = chapter[k] || [];
+  const ar = pool.one_mark.filter(q => q.kind === "Assertion-Reason"), mcq = pool.one_mark.filter(q => q.kind === "MCQ");
+  const other = pool.one_mark.filter(q => q.kind !== "MCQ" && q.kind !== "Assertion-Reason");
+  const first = spread(mcq, c.m1);
+  first.push(...spread(other, c.m1 - first.length));   // too few MCQs: other 1-mark kinds fill the places
+  first.push(...spread(ar, c.ar));
+  const sa = pool.short_answer;
+  return [["1 mark each", 1, "one", first],
+          ["2 marks each", 2, "plain", spread(sa.filter(q => q.marks === 2), c.m2)],
+          ["3 marks each", 3, "plain", spread(sa.filter(q => q.marks === 3), c.m3)],
+          ["5 marks each", 5, "plain", spread(pool.long_answer, c.m5)],
+          ["Case-based questions", 0, "case", spread(pool.case_based, c.case)]]
+    .filter(g => g[3].length)                            // letters follow the sections actually present
+    .map(([title, marks, kind, qs], i) => [`Section ${"ABCDE"[i]}: ${title}`, marks, qs.map(q => [kind, q])]);
 }
 
+const paperTotal = paper => paper.reduce((s, [, m, qs]) => s + (m ? m * qs.length : qs.reduce((t, [, c]) => t + caseTotal(c), 0)), 0);
+
+// rows: [question number or "", cell HTML, marks]
+const paperTable = rows => `<table class="grid paper"><thead><tr><th>Q.No</th><th>Question</th><th>Marks</th></tr></thead><tbody>${
+  rows.map(([n, cell, m]) => `<tr><td class="b">${n}</td><td>${cell}</td><td class="b">${m}</td></tr>`).join("")}</tbody></table>`;
+
+// The school format: for each chapter, sections A to E as Q.No | Question | Marks tables; then the answer key with
+// the marks of each step. Question numbers run on from chapter to chapter.
 function practiceHtml(chapters, counts) {
-  const paper = practicePaper(chapters, counts);
-  if (!paper.length) return "";
-  const total = paper.reduce((s, [, m, qs]) => s + (m ? m * qs.length : qs.reduce((t, [, c]) => t + (c.questions || []).reduce((u, x) => u + (+x.marks || 0), 0), 0)), 0);
-  let test = `<section class="chapter pagebreak"><h3 class="bar">Practice Test</h3><p>Chapter${chapters.length > 1 ? "s" : ""} ${esc(chapters.map(c => c.number).join(", "))} · Maximum marks: ${total} · Answer all questions. The answer key is on the pages after the test.</p>`;
+  const papers = chapters.map(ch => [ch, practicePaper(ch, counts)]).filter(([, p]) => p.length);
+  if (!papers.length) return "";
+  const many = papers.length > 1;
+  let test = `<section class="chapter pagebreak"><h3 class="bar">Practice Test</h3><p>Chapter${many ? "s" : ""} ${esc(papers.map(([c]) => c.number).join(", "))} · Answer all questions. ${many ? "Each chapter is a separate test. " : ""}The answer key is on the pages after the test.</p>`;
   let key = `<section class="chapter pagebreak"><h3 class="bar">Practice Test: Answer Key</h3>`, num = 0;
-  for (const [heading, , qs] of paper) {
-    test += `<h4>${esc(heading)}</h4>`;
-    for (const [kind, q] of qs) {
-      num++;
-      if (kind === "case") { test += caseBlock(`${num}.`, q, false, true); key += caseBlock(`${num}.`, q, true); continue; }
-      test += question(`${num}.`, q.question, kind === "one" ? q.kind : "", q.options, "");
-      key += question(`${num}.`, q.question, "", [], q.answer);
+  const cell = (text, options) => `<div>${esc(strip(text))}</div>${optionList(options)}`;
+  papers.forEach(([ch, paper], i) => {
+    const title = `Chapter ${ch.number}: ${ch.chapter_title || ""}`;
+    test += `<h4${i ? ' class="pg"' : ""}>${esc(title)} · Maximum marks: ${paperTotal(paper)}</h4>`;
+    key += `<h4>${esc(title)}</h4>`;
+    for (const [heading, marks, qs] of paper) {
+      test += `<h4>${esc(heading)}</h4>`;
+      key += `<h4>${esc(heading)}</h4>`;
+      const rows = [];
+      for (const [kind, q] of qs) {
+        num++;
+        if (kind === "case") {
+          rows.push([num, cell(q.passage || ""), ""]);
+          key += `<div class="q"><div class="qtext"><b>${num}.</b> Case-based question</div></div>`;
+          (q.questions || []).forEach((part, j) => {
+            const m = +part.marks || 0;
+            let html = cell(`${partLabel(j)} ${part.question || ""}`, part.options);
+            key += question(partLabel(j), part.question || "", marksTag(m), [], part);
+            for (const alt of part.alternative || []) {
+              html += `<b>OR</b>${cell(alt.question || "")}`;
+              key += question("OR", alt.question || "", marksTag(m), [], alt);
+            }
+            rows.push(["", html, m]);
+          });
+          continue;
+        }
+        rows.push([num, cell(q.question, q.options), marks]);
+        key += question(`${num}.`, q.question, "", [], kind === "one" ? { steps: [{ text: q.answer, marks: 1 }] } : q);
+      }
+      test += paperTable(rows);
     }
-  }
+  });
   return test + "</section>" + key + "</section>";
 }
 

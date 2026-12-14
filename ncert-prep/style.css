@@ -58,6 +58,13 @@ select { padding-right: 36px; background-image: linear-gradient(45deg, transpare
 fieldset { border: 0; padding: 0; margin: 0; min-width: 0; }
 legend { font-size: .72rem; font-weight: 700; text-transform: uppercase; letter-spacing: .07em; color: var(--muted); padding: 0; margin-bottom: 8px; }
 .pair { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.chlist { display: flex; flex-wrap: wrap; gap: 8px; }
+.chlist label { margin: 0; cursor: pointer; }
+.chlist input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+.chlist span { display: grid; place-items: center; min-width: 44px; height: 40px; border: 1px solid var(--line); border-radius: 10px; font-weight: 600; }
+.chlist input:checked + span { background: var(--accent); border-color: var(--accent); color: #fff; }
+.chlist input:focus-visible + span { outline: 2px solid var(--accent); outline-offset: 2px; }
+.chlist input:disabled + span { opacity: .4; cursor: not-allowed; }
 #testbox { grid-template-columns: repeat(5, 1fr); margin-top: 6px; }
 #testbox[hidden], #testhint[hidden] { display: none; }
 
@@ -176,6 +183,13 @@ ol.keysteps { margin: 0; padding-left: 20px; color: var(--muted); font-size: .8r
 .doc .cbranch { padding: 5px 6px; font-size: 8.5pt; background: #f7f9fc; border-left: 1px solid var(--dacc); } .doc .cbranch:first-child { border-left: 0; }
 .doc .ctitle { font-weight: 700; color: var(--dacc); text-align: center; }
 .doc .cbranch ul { padding-left: 12px; }
+.doc .step { display: flex; justify-content: space-between; align-items: flex-end; gap: 10px; }
+.doc .step .mk { white-space: nowrap; color: #b42318; font-weight: 700; font-size: 9pt; }
+.doc .final { border: 1.2px solid var(--dacc); background: var(--dsoft); padding: 3px 8px; margin: 3px 0; font-weight: 700; }
+.doc table.paper { font-size: 10.5pt; } .doc table.paper tr { break-inside: avoid; }
+.doc table.paper th:first-child { width: 15mm; } .doc table.paper th:last-child { width: 16mm; }
+.doc table.paper .opt { padding-left: 12px; }
+.doc h4.pg { break-before: page; }
 .doc .keep { break-inside: avoid; }
 
 @media print {

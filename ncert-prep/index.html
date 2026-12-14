@@ -39,8 +39,7 @@
         <div><label for="cls">Class</label><select id="cls"></select></div>
         <div><label for="subject">Subject</label><select id="subject"></select></div>
         <div class="full"><label for="book">Book</label><select id="book"></select></div>
-        <div><label for="chfrom">Chapter from</label><select id="chfrom"></select></div>
-        <div><label for="chto">Chapter to</label><select id="chto"></select></div>
+        <div class="full"><label>Chapters</label><div class="chlist" id="chs" role="group" aria-label="Chapters"></div></div>
       </div>
       <p class="hint" id="chhint"></p>
     </div>
@@ -84,13 +83,14 @@
         <label class="chk"><input type="checkbox" name="sec" value="case_based"> Case-based questions<span class="hint">a passage with sub-questions</span></label>
         <label class="chk"><input type="checkbox" name="sec" value="practice_test" id="sec-test"> Practice test paper with answer key<span class="hint">can be ticked on its own; the key is on separate pages at the end</span></label>
         <div id="testbox" class="pair" hidden>
-          <div><label for="tc-m1">1-mark</label><input id="tc-m1" data-tc="m1" type="number" min="0" max="40" inputmode="numeric"></div>
+          <div><label for="tc-m1">MCQ (1 mark)</label><input id="tc-m1" data-tc="m1" type="number" min="0" max="40" inputmode="numeric"></div>
+          <div><label for="tc-ar">Assertion-Reason</label><input id="tc-ar" data-tc="ar" type="number" min="0" max="10" inputmode="numeric"></div>
           <div><label for="tc-m2">2-mark</label><input id="tc-m2" data-tc="m2" type="number" min="0" max="20" inputmode="numeric"></div>
           <div><label for="tc-m3">3-mark</label><input id="tc-m3" data-tc="m3" type="number" min="0" max="20" inputmode="numeric"></div>
           <div><label for="tc-m5">5-mark</label><input id="tc-m5" data-tc="m5" type="number" min="0" max="15" inputmode="numeric"></div>
           <div><label for="tc-case">Case-based</label><input id="tc-case" data-tc="case" type="number" min="0" max="6" inputmode="numeric"></div>
         </div>
-        <p class="hint" id="testhint" hidden>Number of questions of each kind in the paper; 0 leaves that kind out. Kinds you have not ticked above are written by the AI for the paper only.</p>
+        <p class="hint" id="testhint" hidden>Each chosen chapter gets its own test (Sections A to E) with these numbers of questions; 0 leaves a kind out. Kinds you have not ticked above are written by the AI for the paper only.</p>
       </fieldset>
       <p class="hint" id="secmsg">Figures from the book are in the desktop app for now. Each extra section adds time and AI usage.</p>
     </div>

@@ -27,6 +27,7 @@ const store = {
 };
 let S = { engine: "claude", claudeModel: CLAUDE_MODELS[0].id, geminiModel: "", geminiOutputLimit: 0, split: 0,
           sections: DATA.defaultSections, practiceCounts: DATA.practiceCounts, remember: false, ...store.get(SAVED) };
+if (S.practiceCounts && !("ar" in S.practiceCounts)) S.practiceCounts = DATA.practiceCounts;   // saved for the old paper layout
 let K = { claude: "", gemini: "", ...store.get(KEYS, S.remember ? localStorage : sessionStorage) };
 const saveSettings = () => store.set(SAVED, S);
 function saveKeys() {
@@ -42,27 +43,21 @@ const book = () => (C[$("cls").value]?.[$("subject").value] || []).find(b => b[0
 const nn = n => String(n).padStart(2, "0");
 const chapterCode = n => `${book()[0]}${nn(n)}`;
 const chapterUrl = n => DATA.chapterUrl.replace("{code}", book()[0]).replace("{nn}", nn(n));
-const chapters = () => {                     // the chosen chapter numbers, first to last
-  const a = +$("chfrom").value, z = Math.max(a, +$("chto").value);
-  return Array.from({ length: z - a + 1 }, (_, i) => a + i);
-};
+const chapters = () => [...document.querySelectorAll("#chs input:checked")].map(i => +i.value);   // any chapters, in book order
 function fillClasses() { opt($("cls"), Object.keys(C).map(c => [c, clsLabel(c)])); $("cls").value = C["10"] ? "10" : Object.keys(C)[0]; fillSubjects(); }
 function fillSubjects() { opt($("subject"), Object.keys(C[$("cls").value]).sort().map(s => [s, s])); if (C[$("cls").value].Science) $("subject").value = "Science"; fillBooks(); }
 function fillBooks() { opt($("book"), C[$("cls").value][$("subject").value].map(b => [b[0], b[1]])); fillChapters(); }
 function fillChapters() {
-  const b = book(), chs = []; for (let i = b[2]; i <= b[3]; i++) chs.push([i, `Chapter ${i}`]);
-  opt($("chfrom"), chs); opt($("chto"), chs); chapterChanged();
+  const b = book(), rows = [];
+  for (let i = b[2]; i <= b[3]; i++) rows.push(`<label><input type="checkbox" name="ch" value="${i}"${i === b[2] ? " checked" : ""}><span>${i}</span></label>`);
+  $("chs").innerHTML = rows.join(""); chaptersChanged();
 }
-function chapterChanged(changed) {
-  let from = +$("chfrom").value, to = +$("chto").value, note = "";
-  if (to < from) { if (changed === "to") $("chfrom").value = String(from = to); else $("chto").value = String(to = from); }
-  if (to - from + 1 > MAX_CHAPTERS) {
-    $("chto").value = String(to = from + MAX_CHAPTERS - 1);
-    note = ` Up to ${MAX_CHAPTERS} chapters at a time, so “Chapter to” was set to ${to}.`;
-  }
+function chaptersChanged() {
   const ns = chapters(), many = ns.length > 1;
-  $("chhint").textContent = (many ? `${ns.length} chapters in one document: one AI request per chapter (more if you split long chapters), and one combined practice test.`
-    : `One chapter. Choose a later “Chapter to” to prepare several (up to ${MAX_CHAPTERS}) in one document.`) + note;
+  document.querySelectorAll("#chs input").forEach(i => i.disabled = !i.checked && ns.length >= MAX_CHAPTERS);
+  $("chhint").textContent = !ns.length ? "Tick at least one chapter."
+    : many ? `${ns.length} chapters in one document: one AI request per chapter (more if you split long chapters), and a practice test for each chapter.${ns.length >= MAX_CHAPTERS ? ` That is the most for one document.` : ""}`
+    : `One chapter. Tick more chapters, in any order, to prepare several (up to ${MAX_CHAPTERS}) in one document.`;
   $("getpdfh").textContent = many ? "Get the chapter PDFs" : "Get the chapter PDF";
   $("dls").innerHTML = ns.map(n => `<a class="bigbtn" href="${esc(chapterUrl(n))}" target="_blank" rel="noopener noreferrer">Download chapter ${n} from NCERT</a>`).join("");
   $("choose").textContent = many ? "Next: use the downloaded files" : "Next: use the downloaded file";
@@ -73,7 +68,7 @@ function chapterChanged(changed) {
   showFiles();
 }
 $("cls").onchange = fillSubjects; $("subject").onchange = fillBooks; $("book").onchange = fillChapters;
-$("chfrom").onchange = () => chapterChanged("from"); $("chto").onchange = () => chapterChanged("to");
+$("chs").onchange = chaptersChanged;
 
 // ------------------------------------------------------------------ the chapter files
 const FILES = new Map();   // "jesc101" -> { name, bytes: Uint8Array, pages, odd } (odd: a single chapter given a file with another name)
@@ -82,6 +77,7 @@ const fileKey = n => chapterCode(n).toLowerCase();
 async function useFiles(list) {
   const files = [...list || []];
   if (!files.length) return;
+  if (!chapters().length) { $("chhint").textContent = "Tick at least one chapter first."; return; }
   const ns = chapters(), want = ns.map(fileKey);
   fileNotes = [];
   for (const file of files) {
@@ -236,10 +232,13 @@ const DONE = new Map();   // finished chapters of this tab, so a retry after an 
 let running = null;
 
 // Prompt to paste into a chat AI when a run fails; same text as manual_prompt() in generator.py.
-function manualPrompt(options, testCounts, { cls, subject, book, from, to, pf, pt }) {
+const chapterList = ns => ns.length > 2 && ns.at(-1) - ns[0] === ns.length - 1 ? `${ns[0]} to ${ns.at(-1)}`
+  : ns.length > 1 ? `${ns.slice(0, -1).join(", ")} and ${ns.at(-1)}` : `${ns[0]}`;   // chapter_list() in generator.py
+function manualPrompt(options, testCounts, { cls, subject, book, ns, pf, pt }) {
   const M = DATA.manual, fill = (s, v) => s.replace(/\{(\w+)\}/g, (_, k) => v[k]);
-  const chapter = from === to ? `Chapter ${from}` : `the attached chapter (one of Chapters ${from} to ${to})`;
-  const pages = from === to && (pf || pt) ? `, only pages ${pf || 1} to ${pt || "the end"} of the PDF` : "";
+  const one = ns.length === 1;
+  const chapter = one ? `Chapter ${ns[0]}` : `the attached chapter (one of Chapters ${chapterList(ns)})`;
+  const pages = one && (pf || pt) ? `, only pages ${pf || 1} to ${pt || "the end"} of the PDF` : "";
   const parts = DATA.order.filter(k => options.includes(k)).map(k => M.sections[k]);
   if (options.includes(DATA.practiceTest))
     parts.push(fill(M.test, { list: Object.entries(M.testKinds).filter(([k]) => testCounts[k]).map(([k, words]) => `${testCounts[k]} ${words}`).join(", ") }));
@@ -264,6 +263,7 @@ $("f").onsubmit = async e => {
   if (S.engine === "claude" && !K.claude) return (openPanel(), say("Add your Anthropic API key first.", true));
   if (S.engine === "gemini" && !(K.gemini && S.geminiModel)) return (openPanel(), say("Add your Gemini key first.", true));
   const ns = chapters();
+  if (!ns.length) return fail("Tick at least one chapter.");
   const missing = ns.filter(n => !FILES.has(fileKey(n)));
   if (missing.length) return fail(ns.length === 1 ? "First download the chapter from NCERT, then press “Next: use the downloaded file” and choose it."
     : `Still missing: ${missing.map(n => `${chapterCode(n)}.pdf`).join(", ")}. Download them from NCERT, then press “Next: use the downloaded files” and choose them (you can pick several at once).`);
@@ -358,7 +358,7 @@ $("f").onsubmit = async e => {
     log(`Error: ${msg}`);
     finish(msg, false);
     $("manualtext").value = manualPrompt(options, testCounts, { cls: clsLabel(cls).replace(/^Class /, ""), subject, book: b[1],
-      from: ns[0], to: ns[ns.length - 1], pf: ns.length === 1 ? +$("pf").value : 0, pt: ns.length === 1 ? +$("pt").value : 0 });
+      ns, pf: ns.length === 1 ? +$("pf").value : 0, pt: ns.length === 1 ? +$("pt").value : 0 });
     $("manualcopy").textContent = "Copy prompt"; $("manual").hidden = false;
   }
 };
