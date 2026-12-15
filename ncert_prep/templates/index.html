@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>NCERTNotezo</title>
+<script>try { document.documentElement.dataset.theme = localStorage.getItem("ncert-theme") || "auto"; } catch (e) { document.documentElement.dataset.theme = "auto"; }</script>
 <style>
   /* "exam notebook" look: paper background, NCERT-style navy, saffron highlights. System fonts only (works offline). */
   :root {
@@ -18,7 +19,7 @@
     --mono: ui-monospace, "SFMono-Regular", "Cascadia Mono", Menlo, Consolas, "DejaVu Sans Mono", monospace;
   }
   @media (prefers-color-scheme: dark) {
-    :root { --bg: #10131c; --bg2: #151a26; --card: #181d2a; --ink: #ece7dc; --muted: #a2a7b4; --line: #2a3043;
+    :root:not([data-theme]), :root[data-theme="auto"] { --bg: #10131c; --bg2: #151a26; --card: #181d2a; --ink: #ece7dc; --muted: #a2a7b4; --line: #2a3043;
             --accent: #93abff; --accent-ink: #10131c; --soft: #1f2740; --chip: #1c2231; --saffron: #f3a24b; --saffron-soft: #3a2a17;
             --rule: rgba(147, 171, 255, .06); --margin: rgba(255, 120, 110, .22);
             --ok: #4fd1a0; --warn: #f5b84d; --err: #ff8a80; --shade: rgba(0, 0, 0, .65);
@@ -244,7 +245,7 @@
     --serif: var(--sans);
   }
   @media (prefers-color-scheme: dark) {
-    :root { --bg: #0b1220; --bg2: #101a2e; --card: #121b2e; --ink: #e8eefc; --muted: #9aa8c4; --line: #23304a;
+    :root:not([data-theme]), :root[data-theme="auto"] { --bg: #0b1220; --bg2: #101a2e; --card: #121b2e; --ink: #e8eefc; --muted: #9aa8c4; --line: #23304a;
             --accent: #6b9bff; --soft: #172544; --chip: #121b2e; --saffron: #ffa24d; --saffron-soft: #3a2a17;
             --shadow: 0 1px 2px rgba(0, 0, 0, .4), 0 10px 28px -12px rgba(0, 0, 0, .55); }
   }
@@ -273,6 +274,21 @@
   .pill { height: 40px; }
   .actionbar { background: linear-gradient(to top, var(--bg) 72%, transparent); }
   #testbox { grid-template-columns: repeat(auto-fit, minmax(92px, 1fr)); }   /* six counts: one row when wide, wraps evenly when narrow */
+  /* ---- theme modes: Auto (follows the system), Light, Dark, Paper (the warm notebook look). Set on <html data-theme>. ---- */
+  :root[data-theme="dark"] {
+    --bg: #0b1220; --bg2: #101a2e; --card: #121b2e; --ink: #e8eefc; --muted: #9aa8c4; --line: #23304a;
+    --accent: #6b9bff; --accent-ink: #0b1220; --soft: #172544; --chip: #121b2e; --saffron: #ffa24d; --saffron-soft: #3a2a17;
+    --ok: #4fd1a0; --warn: #f5b84d; --err: #ff8a80; --shade: rgba(0, 0, 0, .65);
+    --shadow: 0 1px 2px rgba(0, 0, 0, .4), 0 10px 28px -12px rgba(0, 0, 0, .55); color-scheme: dark;
+  }
+  :root[data-theme="paper"] {
+    --bg: #f5f1e8; --bg2: #fbf8f1; --card: #fffdf9; --ink: #1c2333; --muted: #646b7a; --line: #e6dfd0;
+    --accent: #23408e; --soft: #edf0fa; --chip: #faf7f0; --saffron: #e07b12; --saffron-soft: #fdebd3;
+    --shadow: 0 1px 0 rgba(60, 45, 20, .04), 0 1px 3px rgba(60, 45, 20, .06), 0 10px 30px -12px rgba(60, 45, 20, .18);
+    --g1: #1b3275; --g2: #2f4fa8; color-scheme: light;
+  }
+  :root[data-theme="light"] { color-scheme: light; }
+  #btntheme .lbl { min-width: 3.2em; text-align: left; }
 </style>
 </head>
 <body>
@@ -280,6 +296,8 @@
   <header class="appbar">
     <div class="logo" aria-hidden="true"><svg class="i" viewBox="0 0 24 24"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/><path d="M9 7h7M9 11h5"/></svg></div>
     <div class="brand"><h1>NCERTNotezo</h1><p>Printable CBSE study PDFs from NCERT books</p></div>
+    <button class="iconbtn" id="btntheme" type="button" title="Colour mode: Auto, Light, Dark or Paper">
+      <svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 3v18" /><path d="M12 3a9 9 0 0 1 0 18z" fill="currentColor"/></svg><span class="lbl">Auto</span></button>
     <button class="iconbtn" id="btnsettings" type="button" aria-haspopup="dialog" title="Settings: AI, login, keys">
       <svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
       <span class="lbl">Settings</span></button>
@@ -613,6 +631,20 @@ $("quit").onclick = async () => {
   await post("/api/quit").catch(() => {});
   document.body.innerHTML = '<div class="shell"><div class="card" style="margin-top:48px;text-align:center"><h2 style="margin:0 0 6px">NCERTNotezo has closed</h2><p class="hint" style="margin:0">You can close this window.</p></div></div>';
 };
+// ---------------- colour mode (Auto follows the system; the choice is remembered in this browser)
+const THEMES = [["auto", "Auto"], ["light", "Light"], ["dark", "Dark"], ["paper", "Paper"]];
+function showTheme() {
+  const cur = document.documentElement.dataset.theme || "auto";
+  $("btntheme").querySelector(".lbl").textContent = (THEMES.find(t => t[0] === cur) || THEMES[0])[1];
+}
+$("btntheme").onclick = () => {
+  const cur = document.documentElement.dataset.theme || "auto";
+  const next = THEMES[(THEMES.findIndex(t => t[0] === cur) + 1) % THEMES.length][0];
+  document.documentElement.dataset.theme = next;
+  try { localStorage.setItem("ncert-theme", next); } catch (e) { /* private window: the choice lasts until the page closes */ }
+  showTheme();
+};
+showTheme();
 // ---------------- sections to include
 const SEC = () => [...document.querySelectorAll("input[name=sec]")];
 function chosen() { return SEC().filter(b => b.checked).map(b => b.value); }
