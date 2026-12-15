@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <!-- Only this site's own files may run; the page may talk only to Anthropic and Google (for the AI). -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src https://api.anthropic.com https://generativelanguage.googleapis.com; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src https://api.anthropic.com https://generativelanguage.googleapis.com https://api.openai.com https://models.github.ai; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
 <title>NCERTNotezo</title>
 <link rel="stylesheet" href="style.css">
@@ -48,9 +48,13 @@
       <div class="step"><b>2</b><h2 id="getpdfh">Get the chapter PDF</h2></div>
       <ol class="howto">
         <li><div class="dls" id="dls"></div>
-          <span class="hint">Each button opens NCERT's PDF in a new tab. Save it from there with the download (↓) button. On a phone, press and hold the button and choose “Download link”.</span></li>
+          <span class="hint">Each button opens NCERT's PDF in a new tab. Save it from there with the download (↓) button. On a phone, press and hold the button and choose “Download link”.</span>
+          <button class="bigbtn alt" id="dlall" type="button" hidden>Download all chapters</button>
+          <span class="hint" id="dlallhint" hidden>Opens every chosen chapter's NCERT PDF, one tab each. Your browser may ask to allow several tabs or downloads: choose Allow, and save all the files in one folder (for example <b>NCERT</b>).</span></li>
         <li><button class="bigbtn alt" id="choose" type="button">Next: use the downloaded file</button>
           <span class="hint" id="choosehint">Pick <b id="wantname">the file</b> from Downloads. You can also drop it here.</span>
+          <button class="bigbtn alt" id="choosedir" type="button" hidden>Or choose the folder that holds them</button>
+          <span class="hint" id="choosedirhint" hidden>Attaches every chosen chapter found in that folder at once, including files saved earlier. Chrome and Edge on a computer only.</span>
           <input type="file" id="file" accept="application/pdf,.pdf" multiple hidden></li>
       </ol>
       <div class="filebox" id="filebox" hidden></div>
@@ -106,6 +110,34 @@
 
     <div class="actionbar"><div class="inner"><button id="go" type="submit">Prepare exam material</button></div></div>
   </form>
+  <details class="card noprint" id="getapp">
+    <summary><strong>Get the desktop app</strong> <span class="hint">Ubuntu / Linux and Windows: more AI choices (Claude login), the book's figures</span></summary>
+    <p class="hint" style="margin-top:10px">The desktop app downloads the chapters for you and can use your Claude Pro/Max login. Each person uses their own account or key; nothing is shared.</p>
+    <p><a class="dl" href="https://github.com/vskgopus/public/archive/refs/heads/ncert-prep.zip" rel="noopener">Download the app (zip, for Linux and Windows)</a></p>
+
+    <h3>Ubuntu / Linux</h3>
+    <ol class="steps">
+      <li>Open a terminal (<b>Ctrl+Alt+T</b>).</li>
+      <li>Paste this and press Enter (your Ubuntu password may be asked, to install Python and Git if missing):
+        <pre class="cmd">curl -fsSL https://raw.githubusercontent.com/vskgopus/public/ncert-prep/ncert_prep/setup.sh | bash</pre></li>
+      <li>Open <b>NCERTNotezo</b> from your app menu or desktop.</li>
+      <li>To update later, run the same command again. Your login, settings and PDFs are kept.</li>
+    </ol>
+    <p class="hint">Without the command: download the zip above, unzip it, open a terminal in the <code>ncert_prep</code> folder and run <code>bash install.sh</code>.</p>
+
+    <h3>Windows 10 / 11</h3>
+    <ol class="steps">
+      <li>Open <b>PowerShell</b> (Start menu, type <code>powershell</code>, press Enter).</li>
+      <li>Paste this and press Enter:
+        <pre class="cmd">irm https://raw.githubusercontent.com/vskgopus/public/ncert-prep/ncert_prep/setup.ps1 | iex</pre></li>
+      <li>If it says Python 3.10 or newer is missing, press Y to install it, then close PowerShell and run the command again.</li>
+      <li>Open <b>NCERTNotezo</b> from the desktop or the Start menu.</li>
+      <li>To update later, run the same command again. Your settings and PDFs are kept.</li>
+    </ol>
+    <p class="hint">Without the command: download the zip above, right-click it, choose <b>Extract All</b>, open the <code>ncert_prep</code> folder and double-click <b>install.bat</b>. If Windows shows “Windows protected your PC”, click <b>More info</b>, then <b>Run anyway</b>.</p>
+
+    <p class="hint"><b>First start:</b> click <b>Settings</b> in the app to log in with Claude, or paste your own key (Claude, Google Gemini, ChatGPT) or a GitHub token (Copilot). Keys stay on your computer.</p>
+  </details>
   <p class="foot">Runs in your browser: your keys and files stay on this device, and the chapter goes only to the AI you choose.<br>
     Chapters © NCERT, downloaded by you from ncert.nic.in. For personal study.<br>
     <span id="about"></span></p>
@@ -144,6 +176,29 @@
         <label for="gemkey">Gemini API key</label>
         <div class="row"><input id="gemkey" type="password" placeholder="Paste your Gemini key" autocomplete="off"><button class="secondary" id="savegem" type="button">Save</button></div>
         <div id="gem-model-row" hidden><label for="gemmodel">Model</label><select id="gemmodel"></select></div>
+      </div>
+    </div>
+    <div class="opt" id="opt-openai">
+      <label><input type="radio" name="engine" value="openai" id="eng-openai">
+        <span><strong>ChatGPT (OpenAI API key)</strong><br><span class="hint">Pay per use, from platform.openai.com. This is an API key, not a ChatGPT Plus login. Not yet tried against the real service.</span></span></label>
+      <div class="body">
+        <div class="hint" id="openai-state"></div>
+        <a class="keybtn" href="https://platform.openai.com/api-keys" target="_blank" rel="noopener noreferrer">Get an OpenAI API key &#8599;</a>
+        <label for="openaikey">OpenAI API key</label>
+        <div class="row"><input id="openaikey" type="password" placeholder="sk-…" autocomplete="off"><button class="secondary" id="saveopenai" type="button">Save</button></div>
+        <div id="openai-model-row" hidden><label for="openaimodel">Model</label><select id="openaimodel"></select></div>
+      </div>
+    </div>
+
+    <div class="opt" id="opt-github">
+      <label><input type="radio" name="engine" value="github" id="eng-github">
+        <span><strong>GitHub Copilot (GitHub Models token)</strong><br><span class="hint">GitHub's model service with a personal access token that has “models: read”; free use has rate limits. It reads the chapter as text, so figures and pictures are not seen. Not yet tried against the real service, and GitHub may not allow web pages to call it: if it fails, use the desktop app.</span></span></label>
+      <div class="body">
+        <div class="hint" id="github-state"></div>
+        <a class="keybtn" href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener noreferrer">Create a GitHub token &#8599;</a>
+        <label for="githubkey">GitHub token</label>
+        <div class="row"><input id="githubkey" type="password" placeholder="github_pat_… or ghp_…" autocomplete="off"><button class="secondary" id="savegithub" type="button">Save</button></div>
+        <div id="github-model-row" hidden><label for="githubmodel">Model</label><select id="githubmodel"></select></div>
       </div>
     </div>
     <div class="msg" id="smsg" role="status"></div>

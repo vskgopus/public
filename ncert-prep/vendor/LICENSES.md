@@ -4,6 +4,7 @@
 |---|---|---|
 | `anthropic-sdk-1.3.0.mjs` | `@anthropic-ai/sdk` 1.3.0 (Anthropic's official TypeScript/JavaScript SDK), bundled for the browser with esbuild 0.24.2 | Apache License 2.0 (text below, and the notices esbuild kept at the end of the file) |
 | `pdf-lib-1.17.1.min.js` | `pdf-lib` 1.17.1 (`dist/pdf-lib.min.js` from npm) | MIT (text below) |
+| `pdf.min.mjs`, `pdf.worker.min.mjs` | `pdfjs-dist` 4.10.38 (Mozilla pdf.js, `build/` files, unmodified; the same two files as `ncert_prep/pro/vendor/`), used to read the chapter's text for the GitHub Models engine | Apache License 2.0 (`LICENSE-pdfjs.txt`) |
 
 How they were made (see `../build_vendor.sh`):
 

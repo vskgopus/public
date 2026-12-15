@@ -1,8 +1,8 @@
 // NCERTNotezo in the browser: choose a chapter, download it from NCERT, hand the file to the
-// page, and the AI (the user's own Claude API key or Gemini key) writes the material, which the
+// page, and the AI (the user's own Claude, Gemini, OpenAI or GitHub key) writes the material, which the
 // browser prints or saves as a PDF. Nothing is sent anywhere except to the chosen AI.
 import { DATA } from "./data.js";
-import { CLAUDE_MODELS, Stopped, UsageLimit, claude, gemini, geminiModels } from "./ai.js";
+import { CLAUDE_MODELS, Stopped, UsageLimit, claude, gemini, geminiModels, openai, openaiModels, github, githubModels, pdfText } from "./ai.js";
 import { documentHtml, esc } from "./render.js";
 import { inAppBrowser } from "./inapp.js";
 
@@ -25,10 +25,10 @@ const store = {
   set(k, v, area = localStorage) { try { area.setItem(k, JSON.stringify(v)); } catch { /* private mode: keep in memory */ } },
   drop(k, area = localStorage) { try { area.removeItem(k); } catch { /* ignore */ } },
 };
-let S = { engine: "claude", claudeModel: CLAUDE_MODELS[0].id, geminiModel: "", geminiOutputLimit: 0, split: 0,
+let S = { engine: "claude", claudeModel: CLAUDE_MODELS[0].id, geminiModel: "", geminiOutputLimit: 0, openaiModel: "", githubModel: "", split: 0,
           sections: DATA.defaultSections, practiceCounts: DATA.practiceCounts, remember: false, ...store.get(SAVED) };
 if (S.practiceCounts && !("ar" in S.practiceCounts)) S.practiceCounts = DATA.practiceCounts;   // saved for the old paper layout
-let K = { claude: "", gemini: "", ...store.get(KEYS, S.remember ? localStorage : sessionStorage) };
+let K = { claude: "", gemini: "", openai: "", github: "", ...store.get(KEYS, S.remember ? localStorage : sessionStorage) };
 const saveSettings = () => store.set(SAVED, S);
 function saveKeys() {
   store.drop(KEYS, localStorage); store.drop(KEYS, sessionStorage);
@@ -70,6 +70,8 @@ function chaptersChanged() {
   $("getpdfh").textContent = many ? "Get the chapter PDFs" : "Get the chapter PDF";
   $("dls").innerHTML = ns.map(c => `<a class="bigbtn" href="${esc(chapterUrl(c))}" target="_blank" rel="noopener noreferrer">Download chapter ${esc(named(c))} from NCERT</a>`).join("");
   $("choose").textContent = many ? "Next: use the downloaded files" : "Next: use the downloaded file";
+  $("dlall").hidden = $("dlallhint").hidden = !many;
+  $("dlall").textContent = `Download all ${ns.length} chapters`;
   $("wantname").textContent = ns.map(c => `${chapterCode(c)}.pdf`).join(", ");
   $("choosehint").lastChild.textContent = many ? " from Downloads (select them all at once, or choose again to add more). You can also drop them here." : " from Downloads. You can also drop it here.";
   $("pagesrange").hidden = many;            // a page range only makes sense for one chapter
@@ -125,6 +127,27 @@ $("choose").onclick = async () => {
   }
   $("file").click();
 };
+// One button opens every chosen chapter's NCERT link (one tab each). The page cannot save NCERT's files into a folder itself:
+// ncert.nic.in does not let web pages read its files, which is why the person downloads them.
+$("dlall").onclick = () => {
+  const links = [...document.querySelectorAll("#dls a")];
+  links.forEach(a => window.open(a.href, "_blank", "noopener,noreferrer"));
+  $("dlallhint").textContent = `Opened ${links.length} tabs. Save each PDF from its tab with the download (↓) button, all into one folder. If only the first tab opened, allow pop-ups for this page (the icon in the address bar) and press the button again.`;
+};
+// Attach everything in a folder in one go (Chrome / Edge on a computer): the chosen chapters found there are used.
+if (window.showDirectoryPicker) $("choosedir").hidden = $("choosedirhint").hidden = false;
+$("choosedir").onclick = async () => {
+  try {
+    const dir = await window.showDirectoryPicker({ startIn: "downloads" });
+    const want = new Set(chapters().map(fileKey)), found = [];
+    for await (const [name, handle] of dir.entries()) {
+      if (handle.kind !== "file" || !/\.pdf$/i.test(name)) continue;
+      if (want.has(name.toLowerCase().replace(/\s*\(\d+\)(?=\.pdf$)/, "").replace(/\.pdf$/, ""))) found.push(await handle.getFile());
+    }
+    if (!found.length) { fileNotes = [`None of ${chapters().map(c => `${chapterCode(c)}.pdf`).join(", ")} is in that folder.`]; showFiles(); return; }
+    return useFiles(found);
+  } catch (e) { if (e.name !== "AbortError") { fileNotes = ["Could not read that folder: " + e.message]; showFiles(); } }
+};
 $("file").onchange = () => { useFiles($("file").files); $("file").value = ""; };
 const box = $("getpdf");
 box.addEventListener("dragover", e => { e.preventDefault(); box.classList.add("drop"); });
@@ -152,18 +175,28 @@ TC().forEach(i => { i.value = S.practiceCounts?.[i.dataset.tc] ?? DATA.practiceC
 checkSections();
 
 // ------------------------------------------------------------------ AI card + settings
+const ENGINES = {   // engine -> what the card and the checks need
+  claude: { name: "Claude API", key: "Anthropic API key", model: () => S.claudeModel },
+  gemini: { name: "Google Gemini", key: "Gemini API key", model: () => S.geminiModel },
+  openai: { name: "ChatGPT (OpenAI API)", key: "OpenAI API key", model: () => S.openaiModel },
+  github: { name: "GitHub Copilot (GitHub Models)", key: "GitHub token", model: () => S.githubModel },
+};
+const engineReady = () => !!K[S.engine] && !!ENGINES[S.engine].model();
 function aiCard() {
-  const ready = S.engine === "claude" ? !!K.claude : !!(K.gemini && S.geminiModel);
-  const model = S.engine === "claude" ? (CLAUDE_MODELS.find(m => m.id === S.claudeModel)?.name || S.claudeModel) : (S.geminiModel || "no model yet");
-  $("ainame").textContent = S.engine === "claude" ? "Claude API" : "Google Gemini";
+  const E = ENGINES[S.engine] || ENGINES.claude, ready = engineReady();
+  const model = S.engine === "claude" ? (CLAUDE_MODELS.find(m => m.id === S.claudeModel)?.name || S.claudeModel) : (E.model() || "no model yet");
+  $("ainame").textContent = E.name;
   $("aidot").className = "dot " + (ready ? "ok" : "warn");
   $("aidetail").textContent = ready ? `Model: ${model}. Your key is saved in this browser only${S.remember ? "" : " (until you close this tab)"}.`
-    : `Add your ${S.engine === "claude" ? "Anthropic API key" : "Gemini API key"} in Settings to start.`;
+    : `Add your ${E.key} in Settings to start.`;
   $("aisetup").textContent = ready ? "Change AI" : "Set up the AI";
-  $("eng-claude").checked = S.engine === "claude"; $("eng-gem").checked = S.engine === "gemini";
-  $("opt-claude").classList.toggle("sel", S.engine === "claude"); $("opt-gem").classList.toggle("sel", S.engine === "gemini");
+  for (const [id, short] of [["claude", "claude"], ["gemini", "gem"], ["openai", "openai"], ["github", "github"]]) {
+    $(`eng-${short}`).checked = S.engine === id; $(`opt-${short}`).classList.toggle("sel", S.engine === id);
+  }
   $("claude-state").textContent = K.claude ? `A key is saved (…${K.claude.slice(-4)}).` : "No key saved yet.";
   $("gem-state").textContent = K.gemini ? `A key is saved (…${K.gemini.slice(-4)}).${S.geminiModel ? ` Model: ${S.geminiModel}.` : ""}` : "No key saved yet.";
+  $("openai-state").textContent = K.openai ? `A key is saved (…${K.openai.slice(-4)}).${S.openaiModel ? ` Model: ${S.openaiModel}.` : ""}` : "No key saved yet.";
+  $("github-state").textContent = K.github ? `A token is saved (…${K.github.slice(-4)}).${S.githubModel ? ` Model: ${S.githubModel}.` : ""}` : "No token saved yet.";
   $("remember").checked = !!S.remember; $("split").value = String(S.split || 0);
 }
 opt($("claudemodel"), CLAUDE_MODELS.map(m => [m.id, m.name]));
@@ -200,8 +233,34 @@ $("savegem").onclick = async () => {
   } catch (e) { say(e.message, true); }
   $("savegem").disabled = false; aiCard();
 };
+// ChatGPT (OpenAI) and GitHub Models: same flow as Gemini: check the key by listing models, pick the first, offer the list.
+function showModels(kind, models) {
+  const sel = $(`${kind}model`), field = kind === "openai" ? "openaiModel" : "githubModel";
+  opt(sel, models.map(m => [m.id, m.name === m.id ? m.id : `${m.name} (${m.id})`]));
+  sel.value = S[field]; $(`${kind}-model-row`).hidden = !models.length;
+  sel.onchange = () => { S[field] = sel.value; saveSettings(); aiCard(); };
+}
+for (const [kind, list, label, looksOk, badKey] of [
+  ["openai", openaiModels, "OpenAI", k => k.startsWith("sk-"), "That doesn't look like an OpenAI API key (it should start with sk-)."],
+  ["github", githubModels, "GitHub", k => /^(ghp_|github_pat_|gho_|ghu_)/.test(k), "That doesn't look like a GitHub token (it should start with github_pat_ or ghp_)."]]) {
+  $(`save${kind}`).onclick = async () => {
+    const k = $(`${kind}key`).value.trim(), field = kind === "openai" ? "openaiModel" : "githubModel";
+    if (!k) { K[kind] = ""; S[field] = ""; saveKeys(); saveSettings(); say(`${label} key removed.`); return aiCard(); }
+    if (!looksOk(k)) return say(badKey, true);
+    $(`save${kind}`).disabled = true; say(`Checking the key with ${label}…`);
+    try {
+      const models = await list(k);
+      if (!models.length) throw new Error(`This key works but ${label} lists no text models for it.`);
+      K[kind] = k; S.engine = kind; S[field] = models[0].id;
+      saveKeys(); saveSettings(); showModels(kind, models); $(`${kind}key`).value = ""; say(`${label} key saved. Model: ${S[field]}.`);
+    } catch (e) { say(e.message, true); }
+    $(`save${kind}`).disabled = false; aiCard();
+  };
+}
+if (K.openai) openaiModels(K.openai).then(m => showModels("openai", m)).catch(() => {});
+if (K.github) githubModels(K.github).then(m => showModels("github", m)).catch(() => {});
 $("remember").onchange = () => { S.remember = $("remember").checked; saveSettings(); saveKeys(); aiCard(); };
-$("forget").onclick = () => { K = { claude: "", gemini: "" }; store.drop(KEYS, localStorage); store.drop(KEYS, sessionStorage); say("Saved keys forgotten."); aiCard(); };
+$("forget").onclick = () => { K = { claude: "", gemini: "", openai: "", github: "" }; store.drop(KEYS, localStorage); store.drop(KEYS, sessionStorage); say("Saved keys forgotten."); aiCard(); };
 $("split").onchange = () => { S.split = +$("split").value; saveSettings(); };
 if (K.gemini) geminiModels(K.gemini).then(showGemModels).catch(() => {});
 
@@ -210,7 +269,7 @@ const lines = [];
 let live = "";
 function show() {
   const c = $("console");
-  c.innerHTML = lines.map(l => `<div class="${/  Error: /.test(l) ? "err" : /  (Done\.|Claude finished|Gemini finished)/.test(l) ? "ok" : /  (AI: |The AI writes|The page does without AI)/.test(l) ? "ai" : ""}">${esc(l)}</div>`).join("")
+  c.innerHTML = lines.map(l => `<div class="${/  Error: /.test(l) ? "err" : /  (Done\.|Claude finished|Gemini finished|OpenAI finished|GitHub Models finished)/.test(l) ? "ok" : /  (AI: |The AI writes|The page does without AI)/.test(l) ? "ai" : ""}">${esc(l)}</div>`).join("")
     + (live ? `<div class="live">… ${esc(live)}</div>` : "");
   c.scrollTop = c.scrollHeight;
 }
@@ -270,8 +329,7 @@ function finish(msg, ok) {
 $("f").onsubmit = async e => {
   e.preventDefault();
   const fail = m => { $("status").hidden = false; $("state").innerHTML = `<span class="error">${esc(m)}</span>`; $("status").scrollIntoView({ block: "center" }); };
-  if (S.engine === "claude" && !K.claude) return (openPanel(), say("Add your Anthropic API key first.", true));
-  if (S.engine === "gemini" && !(K.gemini && S.geminiModel)) return (openPanel(), say("Add your Gemini key first.", true));
+  if (!engineReady()) return (openPanel(), say(`Add your ${ENGINES[S.engine].key} first.`, true));
   const ns = chapters();
   if (!ns.length) return fail("Tick at least one chapter.");
   const missing = ns.filter(c => !FILES.has(fileKey(c)));
@@ -300,12 +358,12 @@ $("f").onsubmit = async e => {
   const ticker = setInterval(() => { const s = Math.floor((Date.now() - t0) / 1000); $("state").innerHTML = `<span class="spinner"></span>Working… ${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`; }, 1000);
   running = new AbortController();
   const signal = running.signal;
-  const aiName = S.engine === "claude" ? `Claude API, model ${S.claudeModel}` : `Google Gemini, model ${S.geminiModel}`;
+  const aiName = `${ENGINES[S.engine].name}, model ${ENGINES[S.engine].model()}`;
   log(`AI: ${aiName} (your own key, from this browser).`);
   log(`The AI writes: ${keys.map(k => k === "diagrams" ? "diagram outlines" : DATA.sections[k].label.toLowerCase()).join(", ")}.`);
   log(`The page does without AI: cutting pages${S.split ? " and splitting the chapter" : ""}, drawing diagrams${options.includes(DATA.practiceTest) ? ", building the practice paper and its answer key" : ""}, laying out the document.`);
   try {
-    const model = S.engine === "claude" ? S.claudeModel : S.geminiModel;
+    const model = ENGINES[S.engine].model();
     const datas = [];
     for (const [ci, ch] of ns.entries()) {
       const number = ch.n, bookTitle = titleOf(ch);
@@ -334,9 +392,17 @@ $("f").onsubmit = async e => {
           log(`Writing the material for ${which}${pieces.length > 1 ? ` (part ${i + 1} of ${pieces.length})` : ""}${note} …`);
           const prompt = fmt(DATA.intro, { cls, subject, book: bookTitle, chapter: number, pages_note: note }) + items + outro;
           const args = { pdfBase64: b64(part), prompt, system: DATA.system, schema, log, progress, signal, title: `${bookTitle} - Chapter ${number}` };
-          const res = S.engine === "claude"
-            ? await claude({ ...args, apiKey: K.claude, model: S.claudeModel })
-            : await gemini({ ...args, apiKey: K.gemini, model: S.geminiModel, outputLimit: S.geminiOutputLimit });
+          let res;
+          if (S.engine === "claude") res = await claude({ ...args, apiKey: K.claude, model: S.claudeModel });
+          else if (S.engine === "gemini") res = await gemini({ ...args, apiKey: K.gemini, model: S.geminiModel, outputLimit: S.geminiOutputLimit });
+          else if (S.engine === "openai") res = await openai({ ...args, apiKey: K.openai, model: S.openaiModel });
+          else {   // GitHub Models reads text only: send the pages' text, not the PDF
+            log("GitHub Models takes text only, so the chapter's text is extracted first; figures and pictures are not seen.");
+            const text = await pdfText(part, first);
+            if (text.replace(/--- Page \d+ ---/g, "").trim().length < 200) throw new Error("No readable text was found in these pages (a scanned PDF?). Choose another AI.");
+            res = await github({ ...args, text, pdfBase64: "", apiKey: K.github, model: S.githubModel,
+                                 prompt: args.prompt.replace("The NCERT pages are attached.", "The NCERT pages are given below as text (\"--- Page n ---\" starts each page). Figures and pictures are missing, and some formulas, tables or symbols may be garbled: use the book's meaning, and never add content that is not in these pages.") });
+          }
           for (const k of keys) res.data[k] ??= [];
           log(`Chapter ${named(ch)}${note}: ${keys.map(k => `${res.data[k].length} ${DATA.countWords[k]}`).join(", ")} (${res.usage}).`);
           results.push(res.data);
@@ -381,4 +447,4 @@ fillClasses();
 { const A = DATA.about, el = $("about"), l = document.createElement("a");   // name, version, author, licence
   el.textContent = A.line + " · "; l.href = A.license_url; l.target = "_blank"; l.rel = "noopener"; l.textContent = "Licence"; el.append(l); }
 aiCard();
-if (!(S.engine === "claude" ? K.claude : K.gemini)) setTimeout(openPanel, 400);
+if (!engineReady()) setTimeout(openPanel, 400);

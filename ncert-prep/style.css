@@ -117,6 +117,14 @@ label.chk.plain { background: none; border: 0; padding: 4px 0; }
 .spinner { display: inline-block; width: 14px; height: 14px; border: 2px solid var(--line); border-top-color: var(--accent); border-radius: 50%; animation: spin 1s linear infinite; vertical-align: -2px; margin-right: 6px; }
 @keyframes spin { to { transform: rotate(360deg); } }
 @media (prefers-reduced-motion: reduce) { .spinner { animation: none; } }
+#getapp summary { cursor: pointer; list-style-position: inside; }
+#getapp summary .hint { display: block; margin: 2px 0 0 1.4em; }
+#getapp h3 { margin: 16px 0 6px; font-size: 1rem; }
+#getapp .steps { margin: 0 0 6px; padding-left: 22px; }
+#getapp .steps li { min-width: 0; margin-top: 6px; overflow-wrap: anywhere; }
+#getapp pre.cmd { max-width: 100%; margin: 6px 0 0; padding: 10px 12px; background: var(--chip); border: 1px solid var(--line); border-radius: 10px; overflow-x: auto; white-space: pre; font: 12.5px/1.5 ui-monospace, "Cascadia Mono", Menlo, Consolas, "DejaVu Sans Mono", monospace; user-select: all; }
+#getapp code { font: 12.5px ui-monospace, Consolas, monospace; }
+#getapp a.dl { display: inline-block; padding: 10px 16px; border-radius: 999px; background: var(--accent); color: #fff; font-weight: 700; text-decoration: none; }
 .foot { text-align: center; font-size: .75rem; color: var(--muted); margin: 18px 0 0; }
 
 #shade { position: fixed; inset: 0; background: var(--shade); display: flex; align-items: flex-end; justify-content: center; z-index: 10; }

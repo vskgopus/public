@@ -14,9 +14,16 @@ six in a single document, in any order; a subject with two books lists both.
    Downloads folder by itself, so this one tap is needed.)
 3. Tick what to include and press **Prepare exam material**. Then **Save as PDF** (the browser's print window opens; choose "Save as PDF" as the destination).
 
-The AI is your own: a Claude API key (pay per use, from console.anthropic.com) or a free Gemini key
-(from aistudio.google.com/apikey). Keys stay in your browser; the chapter goes only to the AI you
-choose. The page may only talk to `api.anthropic.com` and `generativelanguage.googleapis.com`.
+With several chapters ticked, **Download all N chapters** opens every chapter's NCERT link at once (allow the extra tabs
+or downloads and save them in one folder). Later, **Or choose the folder that holds them** (Chrome and Edge on a computer)
+attaches every chosen chapter found in that folder in one go.
+
+The AI is your own: a Claude API key (pay per use, from console.anthropic.com), a free Gemini key
+(from aistudio.google.com/apikey), an OpenAI key (ChatGPT) or a GitHub token (Copilot, chapter text only; GitHub may not
+allow web pages to call it). The ChatGPT and Copilot options have not yet been tried with real keys. Keys stay in your
+browser; the chapter goes only to the AI you choose. The page may only talk to `api.anthropic.com`,
+`generativelanguage.googleapis.com`, `api.openai.com` and `models.github.ai`. The page also has a "Get the desktop app"
+section with the Linux and Windows download links and install steps.
 A Claude Pro/Max login can't be used from a web page: for that, and for figures from the book, use
 the desktop app (Ubuntu/Linux and Windows):
 
