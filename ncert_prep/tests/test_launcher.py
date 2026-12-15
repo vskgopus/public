@@ -103,3 +103,10 @@ finally:
         if p.poll() is None:
             p.terminate()
             exited(p, 10)
+
+# the app window is short (fits a laptop screen) but wide enough for the two-column layout (the page switches at 1000 px)
+import re  # noqa: E402
+w, h = map(int, re.search(r'WINDOW_SIZE = "(\d+),(\d+)"', (ROOT / "launcher.py").read_text()).groups())
+assert w >= 1000 and h <= 760, (w, h)
+assert "--window-size={WINDOW_SIZE}" in (ROOT / "launcher.py").read_text()
+print(f"OK - app window {w}x{h}: wide enough for two columns, short enough for a laptop")

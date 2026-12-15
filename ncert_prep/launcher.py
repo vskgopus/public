@@ -30,6 +30,9 @@ import settings  # noqa: E402
 STATE = settings.data_dir() / "running.json"
 
 
+# App window: short enough for a laptop screen, and at least 1000 px wide so the page keeps its two-column layout.
+WINDOW_SIZE = "1040,700"
+
 def free_port() -> int:
     with socket.socket() as s:
         s.bind(("127.0.0.1", 0))
@@ -118,7 +121,7 @@ def open_window(url: str) -> None:
         path = exe if os.path.isfile(exe) else shutil.which(exe)
         if path:
             try:
-                subprocess.Popen([path, f"--app={url}", "--window-size=1000,900"], env=browser_env(),
+                subprocess.Popen([path, f"--app={url}", f"--window-size={WINDOW_SIZE}"], env=browser_env(),
                                  stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
                 return
             except OSError:
