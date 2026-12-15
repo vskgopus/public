@@ -247,7 +247,8 @@
   @media (prefers-color-scheme: dark) {
     :root:not([data-theme]), :root[data-theme="auto"] { --bg: #0b1220; --bg2: #101a2e; --card: #121b2e; --ink: #e8eefc; --muted: #9aa8c4; --line: #23304a;
             --accent: #6b9bff; --soft: #172544; --chip: #121b2e; --saffron: #ffa24d; --saffron-soft: #3a2a17;
-            --shadow: 0 1px 2px rgba(0, 0, 0, .4), 0 10px 28px -12px rgba(0, 0, 0, .55); }
+            --shadow: 0 1px 2px rgba(0, 0, 0, .4), 0 10px 28px -12px rgba(0, 0, 0, .55);
+            --g1: #14284f; --g2: #1f4590; }
   }
   body { background: var(--bg); background-image: linear-gradient(180deg, var(--bg2), var(--bg) 360px); }
   .appbar { background: color-mix(in srgb, var(--card) 88%, transparent); }
@@ -280,6 +281,7 @@
     --accent: #6b9bff; --accent-ink: #0b1220; --soft: #172544; --chip: #121b2e; --saffron: #ffa24d; --saffron-soft: #3a2a17;
     --ok: #4fd1a0; --warn: #f5b84d; --err: #ff8a80; --shade: rgba(0, 0, 0, .65);
     --shadow: 0 1px 2px rgba(0, 0, 0, .4), 0 10px 28px -12px rgba(0, 0, 0, .55); color-scheme: dark;
+    --g1: #14284f; --g2: #1f4590;
   }
   :root[data-theme="paper"] {
     --bg: #f5f1e8; --bg2: #fbf8f1; --card: #fffdf9; --ink: #1c2333; --muted: #646b7a; --line: #e6dfd0;
@@ -294,6 +296,12 @@
   .dot.ok { background: #22c55e; } .dot.warn { background: #f5a524; } .dot.err { background: #ef4444; }
   .state .dot { border-color: transparent; }
   @media (min-width: 1000px) { .appbar { box-shadow: 0 0 0 100vmax color-mix(in srgb, var(--card) 88%, transparent); } }
+  :root[data-theme="dark"] section.ai { border: 1px solid rgba(107, 155, 255, .22); box-shadow: 0 14px 30px -18px rgba(31, 69, 144, .8); }
+  :root[data-theme="dark"] #go { box-shadow: 0 12px 24px -14px rgba(31, 69, 144, .9); }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme]) section.ai, :root[data-theme="auto"] section.ai { border: 1px solid rgba(107, 155, 255, .22); box-shadow: 0 14px 30px -18px rgba(31, 69, 144, .8); }
+    :root:not([data-theme]) #go, :root[data-theme="auto"] #go { box-shadow: 0 12px 24px -14px rgba(31, 69, 144, .9); }
+  }
 </style>
 </head>
 <body>
