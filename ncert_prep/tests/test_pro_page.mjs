@@ -67,8 +67,8 @@ try {
   const only = async n => { await page.$$eval("#chs input", (boxes, v) => { for (const b of boxes) b.checked = b.value === v; }, String(n)); await page.dispatchEvent("#chs", "change"); };
   const run = async () => { await page.click("#go"); await page.waitForFunction(() => !document.getElementById("go").disabled && document.getElementById("state").textContent.length > 0, null, { timeout: 15000 }); };
 
-  assert(JSON.stringify(await ticked()) === JSON.stringify(["summary_basic", "summary", "key_points", "formulas", "one_mark", "short_answer", "long_answer"]), "defaults match the app: " + await ticked());
-  assert(!await page.isVisible("#testbox"), "count boxes hidden until the practice test is ticked");
+  assert(JSON.stringify(await ticked()) === JSON.stringify(["summary_basic", "summary", "key_points", "formulas", "practice_test"]), "defaults match the app: " + await ticked());
+  assert(await page.isVisible("#testbox"), "the practice test is ticked by default, so its count boxes show");
   assert(!await page.$("#prompt") && !await page.$("#copy"), "no prompt to copy any more");
 
   await run();
@@ -79,11 +79,11 @@ try {
   assert((await page.textContent("#files")).includes("✓ Chosen"), "file matched to chapter 1 by its name");
   await run();
   let p = await prompts();
-  assert(p.length === 7, "one request per ticked section: " + p.length);
+  assert(p.length === 8, "one request per ticked section and per question kind the practice test needs: " + p.length);
   assert(p.every(x => x.includes("Reply with ONLY one JSON object") && x.includes("--- Page 1 ---") && x.includes("Magnesium ribbon burns")), "each request has the format and the chapter text");
   assert(p[0].includes("Class 10, Science") && p[0].includes("Chapter 1"), "chapter in the request");
   assert(await page.isVisible("#doc") && (await page.textContent("#doc")).includes("Chapter 1: Chemical Reactions and Equations"), "document shown");
-  for (const h of ["Summary Notes (Basic)", "Key Points to Remember", "Formula Summary", "One Mark Questions", "Long Answer Questions"]) assert((await page.textContent("#doc")).includes(h), "document has " + h);
+  for (const h of ["Summary Notes (Basic)", "Key Points to Remember", "Formula Summary", "Practice Test", "Answer Key"]) assert((await page.textContent("#doc")).includes(h), "document has " + h);
   assert(await page.isVisible("#print") && await page.isVisible("#download"), "Save as PDF and Download offered");
 
   // the practice test on its own: only the question kinds the paper needs are written, and only the paper is printed

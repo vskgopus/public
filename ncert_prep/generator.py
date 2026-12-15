@@ -269,7 +269,7 @@ PRACTICE_COUNTS = {"m1": 10, "ar": 2, "m2": 6, "m3": 6, "m5": 4, "case": 2}
 PRACTICE_LIMITS = {"m1": 40, "ar": 10, "m2": 20, "m3": 20, "m5": 15, "case": 6}
 _COUNT_SECTION = {"m1": "one_mark", "ar": "one_mark", "m2": "short_answer", "m3": "short_answer", "m5": "long_answer",
                   "case": "case_based"}
-DEFAULT_SECTIONS = ["summary_basic", "summary", "key_points", "formulas", "one_mark", "short_answer", "long_answer"]
+DEFAULT_SECTIONS = ["summary_basic", "summary", "key_points", "formulas", "practice_test"]
 ALL_OPTIONS = list(SECTIONS) + [PRACTICE_TEST]
 
 

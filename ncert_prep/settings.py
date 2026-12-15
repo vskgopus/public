@@ -19,7 +19,7 @@ DEFAULTS = {
     "split_pages": 0,           # 0 = send whole chapters; N = split chapters into parts of N pages
     "chapter_source": "auto",   # where chapters come from: "auto" (NCERT, then the Internet Archive if NCERT fails), "ncert" or "archive"
     # Sections ticked on the main page (keys of generator.ALL_OPTIONS); remembered between runs.
-    "sections": ["summary_basic", "summary", "key_points", "formulas", "one_mark", "short_answer", "long_answer"],
+    "sections": ["summary_basic", "summary", "key_points", "formulas", "practice_test"],
     # Practice test: questions of each kind per chapter (generator.PRACTICE_COUNTS).
     "practice_counts": {"m1": 10, "ar": 2, "m2": 6, "m3": 6, "m5": 4, "case": 2},
 }

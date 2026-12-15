@@ -106,7 +106,7 @@ assert st["status"] == "done", st
 assert client.get(st["download"], base_url=BASE).data.startswith(b"%PDF")
 b = captured["body"]
 assert b["model"] == generator.MODEL and b["output_config"]["format"]["type"] == "json_schema"
-assert b["output_config"]["format"]["schema"]["required"] == ["chapter_title"] + generator.DEFAULT_SECTIONS, \
+assert b["output_config"]["format"]["schema"]["required"] == ["chapter_title"] + generator.ai_sections(generator.DEFAULT_SECTIONS), \
     "default selection should ask for the default sections"
 assert b["thinking"] == {"type": "adaptive"} and b["fallbacks"] == "default"
 hdr = captured["headers"]
