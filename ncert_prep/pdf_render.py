@@ -657,6 +657,15 @@ def _source_lines(chapters: list[dict]) -> list[str]:
     return lines
 
 
+def fit_text(text: str, font: str, size: float, width: float) -> str:
+    """text, cut with an ellipsis so that it is at most `width` points wide (long two-book titles)."""
+    if pdfmetrics.stringWidth(text, font, size) <= width:
+        return text
+    while text and pdfmetrics.stringWidth(text + "…", font, size) > width:
+        text = text[:-1]
+    return text.rstrip() + "…"
+
+
 def render_pdf(meta: dict, chapters: list[dict], out_path: str | Path, sections=None, test_counts=None) -> Path:
     """meta: cls, subject, book, code. chapters: generator output + number/url/page_note.
     sections: the ticked options (generator.ALL_OPTIONS); default: whatever the chapters contain.
@@ -680,8 +689,10 @@ def render_pdf(meta: dict, chapters: list[dict], out_path: str | Path, sections=
         canvas.saveState()
         canvas.setFont(FONT, 8)
         canvas.setFillColor(MUTED)
-        canvas.drawString(15 * mm, 10 * mm, f"CBSE {title}{book_part} - Exam Preparation")
-        canvas.drawRightString(A4[0] - 15 * mm, 10 * mm, f"Page {doc.page}")
+        page_txt = f"Page {doc.page}"
+        room = A4[0] - 30 * mm - pdfmetrics.stringWidth(page_txt, FONT, 8) - 6 * mm
+        canvas.drawString(15 * mm, 10 * mm, fit_text(f"CBSE {title}{book_part} - Exam Preparation", FONT, 8, room))
+        canvas.drawRightString(A4[0] - 15 * mm, 10 * mm, page_txt)
         canvas.setStrokeColor(colors.HexColor("#cbd2d9"))
         canvas.line(15 * mm, 13 * mm, A4[0] - 15 * mm, 13 * mm)
         canvas.restoreState()
