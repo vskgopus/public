@@ -11,11 +11,15 @@ import os
 from pathlib import Path
 
 DEFAULTS = {
-    "engine": "claude_login",   # "claude_login" (Claude Pro/Max via Claude Code), "api_key" (Anthropic) or "gemini"
+    "engine": "claude_login",   # "claude_login" (Claude Pro/Max via Claude Code), "api_key" (Anthropic), "gemini", "openai" (ChatGPT) or "github" (Copilot)
     "api_key": "",              # Anthropic API key
     "gemini_api_key": "",       # Google Gemini API key (free from Google AI Studio)
     "gemini_model": "",         # e.g. "gemini-2.5-flash"; chosen from the models the key can use
     "gemini_output_limit": 0,   # the model's output token limit, as reported by Google
+    "openai_api_key": "",       # OpenAI API key (ChatGPT)
+    "openai_model": "",         # e.g. "gpt-5"; chosen from the models the key can use
+    "github_token": "",         # GitHub personal access token with models:read (GitHub Copilot via GitHub Models)
+    "github_model": "",         # e.g. "openai/gpt-4.1"
     "split_pages": 0,           # 0 = send whole chapters; N = split chapters into parts of N pages
     "chapter_source": "auto",   # where chapters come from: "auto" (NCERT, then the Internet Archive if NCERT fails), "ncert" or "archive"
     # Sections ticked on the main page (keys of generator.ALL_OPTIONS); remembered between runs.
@@ -91,9 +95,14 @@ def public(data: dict) -> dict:
     """Settings safe to send to the page (API key masked)."""
     key = data.get("api_key") or ""
     gkey = data.get("gemini_api_key") or ""
+    okey, ghkey = data.get("openai_api_key") or "", data.get("github_token") or ""
     return {"engine": data["engine"], "split_pages": data["split_pages"], "sections": data["sections"],
             "chapter_source": data["chapter_source"] if data["chapter_source"] in ("auto", "ncert", "archive") else "auto",
             "practice_counts": data["practice_counts"],
             "api_key_set": bool(key), "api_key_hint": f"…{key[-4:]}" if len(key) > 8 else "",
             "gemini_key_set": bool(gkey), "gemini_key_hint": f"…{gkey[-4:]}" if len(gkey) > 8 else "",
-            "gemini_model": data["gemini_model"]}
+            "gemini_model": data["gemini_model"],
+            "openai_key_set": bool(okey), "openai_key_hint": f"…{okey[-4:]}" if len(okey) > 8 else "",
+            "openai_model": data["openai_model"],
+            "github_key_set": bool(ghkey), "github_key_hint": f"…{ghkey[-4:]}" if len(ghkey) > 8 else "",
+            "github_model": data["github_model"]}

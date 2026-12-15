@@ -23,6 +23,7 @@ from flask import Flask, abort, jsonify, render_template, request, send_file
 import claude_cli
 import figures
 import gemini
+import openai_chat
 import generator
 import about
 import ncert
@@ -80,7 +81,9 @@ def api_status():
     s_desc = describe_ai(s)
     busy = any(j["status"] in ("queued", "running") for j in JOBS.values())
     return jsonify(version=VERSION, about=about.info(), busy=busy, ai=s_desc[0], api_model=generator.MODEL,
-                   settings=settings.public(s) | {"env_key": has_env_key, "env_gemini_key": bool(_env_gemini_key())},
+                   settings=settings.public(s) | {"env_key": has_env_key, "env_gemini_key": bool(_env_gemini_key()),
+                                                  "env_openai_key": bool(_env_chat_key("openai")),
+                                                  "env_github_key": bool(_env_chat_key("github"))},
                    claude=claude_cli.status(), output_dir=str(OUT_DIR))
 
 
@@ -88,7 +91,7 @@ def api_status():
 def api_settings():
     f = request.get_json(force=True)
     changes = {}
-    if f.get("engine") in ("claude_login", "api_key", "gemini"):
+    if f.get("engine") in ("claude_login", "api_key", "gemini", "openai", "github"):
         changes["engine"] = f["engine"]
     models = None
     if "gemini_api_key" in f:
@@ -115,6 +118,11 @@ def api_settings():
         if not chosen:
             return jsonify(error="That Gemini model is not available for this key."), 400
         changes.update(gemini_model=chosen["id"], gemini_output_limit=chosen["output_limit"])
+    chat_models = {}
+    for prov in ("openai", "github"):
+        err = _chat_settings(prov, f, changes, chat_models)
+        if err:
+            return jsonify(error=err), 400
     if "api_key" in f:
         key = str(f["api_key"]).strip()
         if key and not key.startswith("sk-ant-"):
@@ -142,6 +150,8 @@ def api_settings():
     out = {"settings": settings.public(settings.save(changes))}
     if models is not None:
         out["gemini_models"] = models
+    for prov, found in chat_models.items():
+        out[f"{prov}_models"] = found
     return jsonify(out)
 
 
@@ -158,6 +168,13 @@ def describe_ai(s: dict | None = None, sections=None, counts=None) -> list[str]:
         key = "key saved" if (s["gemini_api_key"] or _env_gemini_key()) else "NO key saved"
         lines = [f"AI: Google Gemini, model {s['gemini_model'] or '(none chosen)'} ({key}); if it is busy or out of "
                  "quota the app tries your key's other Gemini models, one by one."]
+    elif s["engine"] in ("openai", "github"):
+        prov = s["engine"]
+        key = "key saved" if (s[_KEYFIELD[prov]] or _env_chat_key(prov)) else "NO key saved"
+        extra = (" The chapter's text is sent (this engine cannot read the PDF itself), so it does not see the "
+                 "book's pictures." if prov == "github" else "")
+        lines = [f"AI: {openai_chat.PROVIDERS[prov]['name']}, model {s[prov + '_model'] or '(none chosen)'} ({key}); "
+                 f"if it is busy or out of quota the app tries up to two other models your key lists.{extra}"]
     else:
         key = "key saved" if (s["api_key"] or os.environ.get("ANTHROPIC_API_KEY")) else "NO key saved"
         lines = [f"AI: Claude API (pay per use), model {generator.MODEL} ({key})."]
@@ -179,6 +196,62 @@ def describe_ai(s: dict | None = None, sections=None, counts=None) -> list[str]:
 
 def _env_gemini_key() -> str:
     return next((os.environ[k] for k in gemini.ENV_KEYS if os.environ.get(k)), "")
+
+
+_KEYFIELD = {"openai": "openai_api_key", "github": "github_token"}
+_KEYNAME = {"openai": "OpenAI API key", "github": "GitHub token"}
+
+
+def _env_chat_key(provider: str) -> str:
+    return next((os.environ[k] for k in openai_chat.ENV_KEYS[provider] if os.environ.get(k)), "")
+
+
+def _chat_settings(prov: str, f: dict, changes: dict, found: dict) -> str:
+    """Handle `<prov>_key` / `<prov>_model` in a settings request for ChatGPT (openai) or Copilot (github).
+    Returns an error message, or "" when fine; fills `changes` and `found` (the model list)."""
+    field, mfield = _KEYFIELD[prov], prov + "_model"
+    ask, models = prov + "_key", None
+    if ask in f:
+        key = str(f[ask]).strip()
+        if key and (len(key) < 20 or re.search(r"\s", key)):
+            return f"That doesn't look like a {_KEYNAME[prov]}. Copy it again."
+        changes.update({field: key, mfield: ""})
+        if key:    # check the key now and pick a model it can use
+            try:
+                models = openai_chat.list_models(prov, key)
+            except (RuntimeError, openai_chat.UsageLimit) as e:
+                return str(e)
+            if not models:
+                return f"This key works but {openai_chat.PROVIDERS[prov]['name']} lists no text models for it."
+            changes[mfield] = openai_chat.default_model(models)["id"]
+    if mfield in f:
+        key = changes.get(field, settings.load()[field]) or _env_chat_key(prov)
+        try:
+            models = models or openai_chat.list_models(prov, key)
+        except (RuntimeError, openai_chat.UsageLimit) as e:
+            return str(e)
+        if not any(m["id"] == f[mfield] for m in models):
+            return f"That model is not available for this key."
+        changes[mfield] = f[mfield]
+    if models is not None:
+        found[prov] = models
+    return ""
+
+
+@app.post("/api/chat/models")
+def api_chat_models():
+    """The models the saved ChatGPT (openai) or Copilot (github) key can use."""
+    prov = (request.get_json(force=True) or {}).get("provider")
+    if prov not in _KEYFIELD:
+        return jsonify(error="Unknown engine."), 400
+    s = settings.load()
+    key = s[_KEYFIELD[prov]] or _env_chat_key(prov)
+    if not key:
+        return jsonify(error=f"Save a {_KEYNAME[prov]} first."), 400
+    try:
+        return jsonify(models=openai_chat.list_models(prov, key), current=s[prov + "_model"])
+    except (RuntimeError, openai_chat.UsageLimit) as e:
+        return jsonify(error=str(e)), 400
 
 
 @app.post("/api/gemini/models")
@@ -302,6 +375,12 @@ def create_job():
             return jsonify(error="No Gemini API key saved. Add one in Settings, or choose Claude."), 400
         if not s["gemini_model"]:
             return jsonify(error="No Gemini model chosen. Open Settings and save your Gemini key again."), 400
+    elif s["engine"] in ("openai", "github"):
+        prov = s["engine"]
+        if not (s[_KEYFIELD[prov]] or _env_chat_key(prov)):
+            return jsonify(error=f"No {_KEYNAME[prov]} saved. Add one in Settings, or choose another AI."), 400
+        if not s[prov + "_model"]:
+            return jsonify(error=f"No model chosen. Open Settings and save your {_KEYNAME[prov]} again."), 400
     elif not (s["api_key"] or os.environ.get("ANTHROPIC_API_KEY")):
         return jsonify(error="No API key saved. Add one in Settings, or switch to Claude login."), 400
 
@@ -319,14 +398,18 @@ def create_job():
     params = dict(cls=cls, subject=subject, book=book, books=by_code, labels=labels, groups=groups, chapters=chapters, p_from=p_from,
                   p_to=p_to, engine=s["engine"], split=s["split_pages"], sections=sections, counts=counts,
                   source=s["chapter_source"] if s["chapter_source"] in ncert.SOURCES else "auto",
-                  api_key=(s["gemini_api_key"] or _env_gemini_key()) if s["engine"] == "gemini" else s["api_key"],
-                  gemini_model=s["gemini_model"], gemini_output_limit=s["gemini_output_limit"])
+                  api_key=(s["gemini_api_key"] or _env_gemini_key()) if s["engine"] == "gemini"
+                  else (s[_KEYFIELD[s["engine"]]] or _env_chat_key(s["engine"])) if s["engine"] in _KEYFIELD else s["api_key"],
+                  gemini_model=s["gemini_model"], gemini_output_limit=s["gemini_output_limit"],
+                  model=s[s["engine"] + "_model"] if s["engine"] in _KEYFIELD else "")
     threading.Thread(target=_run_job, args=(job_id, params), daemon=True).start()
     return jsonify(id=job_id)
 
 
 def _model_tag(p: dict) -> str:
     """Which model wrote a result: Claude results keep the old key, so earlier saves are reused."""
+    if p["engine"] in _KEYFIELD:
+        return f"{p['engine']}-{p['model']}"
     return f"gemini-{p['gemini_model']}" if p["engine"] == "gemini" else generator.MODEL
 
 
@@ -395,7 +478,8 @@ def _run_job(job_id: str, p: dict) -> None:
     try:
         job["status"] = "running"
         book = p["book"]
-        engine_name = {"claude_login": "your Claude login", "gemini": f"Google Gemini ({p['gemini_model']})"}.get(
+        engine_name = {"claude_login": "your Claude login", "gemini": f"Google Gemini ({p['gemini_model']})",
+                       "openai": f"ChatGPT ({p['model']})", "github": f"GitHub Copilot ({p['model']})"}.get(
             p["engine"], "the Claude API")
         for line in describe_ai(settings.load(), p["sections"], p["counts"]):
             log(line)
@@ -433,7 +517,7 @@ def _run_job(job_id: str, p: dict) -> None:
                     extra = generator.generate_chapter(piece.pdf, cls=p["cls"], subject=p["subject"],
                                                        book=book["title"], chapter=piece.number, page_note=note,
                                                        engine=p["engine"], api_key=p["api_key"],
-                                                       sections=["summary_basic"], gemini_model=p["gemini_model"],
+                                                       sections=["summary_basic"], gemini_model=p["gemini_model"], model=p["model"],
                                                        gemini_output_limit=p["gemini_output_limit"], log=log,
                                                        progress=progress, cancel=cancel)
                     data, path = lacking
@@ -448,7 +532,7 @@ def _run_job(job_id: str, p: dict) -> None:
                 data = generator.generate_chapter(piece.pdf, cls=p["cls"], subject=p["subject"],
                                                   book=book["title"], chapter=piece.number, page_note=note,
                                                   engine=p["engine"], api_key=p["api_key"],
-                                                  sections=needed, gemini_model=p["gemini_model"],
+                                                  sections=needed, gemini_model=p["gemini_model"], model=p["model"],
                                                   gemini_output_limit=p["gemini_output_limit"], log=log,
                                                   progress=progress, cancel=cancel)
                 _result_path(code, piece, needed, model).write_text(json.dumps(data, ensure_ascii=False))

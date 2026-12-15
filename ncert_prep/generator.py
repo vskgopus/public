@@ -559,15 +559,41 @@ def _via_gemini(pdf_bytes, prompt, schema, api_key, model, output_limit, *, log,
                        + " Try again later, choose another model in Settings, or split the chapter.")
 
 
+def _via_chat(provider, pdf_bytes, prompt, schema, api_key, model, *, log, progress, cancel):
+    """ChatGPT (OpenAI) or GitHub Copilot (GitHub Models) with the chosen model; if it is unavailable or out of
+    quota, try up to two other models the key lists."""
+    import openai_chat as oc
+    queue, tried, looked_up = [model], [], False
+    while queue:
+        m = queue.pop(0)
+        try:
+            return oc.generate(provider, pdf_bytes, prompt, SYSTEM, schema, api_key=api_key, model=m,
+                               log=log, progress=progress, cancel=cancel)
+        except (oc.ModelUnavailable, oc.UsageLimit) as e:
+            tried.append(f"{m}: {e}")
+            if not looked_up:
+                looked_up = True
+                try:
+                    queue += [x["id"] for x in oc.fallbacks(oc.list_models(provider, api_key), model) if x["id"] not in queue]
+                except Exception:
+                    pass
+            if queue:
+                log(f"{oc.PROVIDERS[provider]['name']} model {m} did not give an answer ({str(e)[:160]}). Trying {queue[0]} instead …")
+    raise RuntimeError(f"No {oc.PROVIDERS[provider]['name']} model answered. " + " | ".join(tried)
+                       + " Try again later, choose another model in Settings, or split the chapter.")
+
+
 def generate_chapter(pdf_bytes: bytes, *, cls: str, subject: str, book: str, chapter: int,
                      page_note: str = "", engine: str = "api_key", api_key: str = "",
-                     sections=None, gemini_model: str = "", gemini_output_limit: int = 0,
+                     sections=None, gemini_model: str = "", gemini_output_limit: int = 0, model: str = "",
                      log=print, progress=None, cancel=None) -> dict:
     """Return the study material (dict matching build_schema(sections)) for one chapter PDF.
 
     engine="claude_login": the signed-in Claude Pro/Max account via Claude Code.
     engine="api_key":      the Anthropic API with the given key (or ANTHROPIC_API_KEY).
     engine="gemini":       the Google Gemini API with the given key and model.
+    engine="openai":       ChatGPT through the OpenAI API (key, `model`); "github": GitHub Copilot through GitHub Models
+                           (token, `model`; chapter text only).
     sections: keys of SECTIONS to write (default DEFAULT_SECTIONS).
     """
     sections = claude_sections(DEFAULT_SECTIONS if sections is None else sections)
@@ -582,6 +608,8 @@ def generate_chapter(pdf_bytes: bytes, *, cls: str, subject: str, book: str, cha
             "until it finishes; the timer below shows it is still working.")
         data, usage = claude_cli.run_structured(pdf_bytes, prompt, SYSTEM, schema,
                                                 progress=progress, cancel=cancel), "Claude login"
+    elif engine in ("openai", "github"):
+        data, usage = _via_chat(engine, pdf_bytes, prompt, schema, api_key, model, log=log, progress=progress, cancel=cancel)
     elif engine == "gemini":
         data, usage = _via_gemini(pdf_bytes, prompt, schema, api_key, gemini_model, gemini_output_limit,
                                   log=log, progress=progress, cancel=cancel)

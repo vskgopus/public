@@ -465,6 +465,44 @@
         <span class="hint">The material is written for Claude first; check Gemini's PDFs before relying on them.</span>
       </div>
     </div>
+    <div class="opt" id="opt-oai">
+      <label><input type="radio" name="engine" value="openai" id="eng-oai">
+        <span><strong>ChatGPT (OpenAI)</strong><br><span class="hint">Use your OpenAI API key (pay per use). The chapter PDF is sent to the model you choose.</span></span></label>
+      <div class="body">
+        <div id="oai-state" class="hint"></div>
+        <a class="keybtn" href="https://platform.openai.com/api-keys" target="_blank" rel="noopener">Get an OpenAI key &#8599;</a>
+        <label for="oaikey" style="margin:0">OpenAI API key</label>
+        <div class="row"><input id="oaikey" type="password" placeholder="sk-…" autocomplete="off" style="flex:1;min-width:0">
+          <button class="secondary" id="saveoai" type="button">Save</button></div>
+        <span class="hint">Stored only on this computer, in your user settings folder. Not yet tried with a real OpenAI key: check the first PDF before relying on it.</span>
+        <div id="oai-model-row" hidden>
+          <label for="oaimodel" style="margin:0 0 6px">Model</label>
+          <select id="oaimodel"></select>
+          <span class="hint">The models your key can use, best guess first. If one is busy or out of quota the app tries up to two others.</span>
+        </div>
+      </div>
+    </div>
+    <div class="opt" id="opt-gh">
+      <label><input type="radio" name="engine" value="github" id="eng-gh">
+        <span><strong>GitHub Copilot (GitHub Models)</strong><br><span class="hint">Use a GitHub token with Copilot's model catalogue. It reads the chapter's text only, not its pictures.</span></span></label>
+      <div class="body">
+        <div id="gh-state" class="hint"></div>
+        <a class="keybtn" href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener">Create a GitHub token &#8599;</a>
+        <ol class="keysteps">
+          <li>Press the button and sign in to GitHub.</li>
+          <li>Give the token any name, and under Permissions add <b>Models: Read-only</b>.</li>
+          <li>Create it, copy the token, paste it below and press Save.</li>
+        </ol>
+        <label for="ghkey" style="margin:0">GitHub token</label>
+        <div class="row"><input id="ghkey" type="password" placeholder="github_pat_…" autocomplete="off" style="flex:1;min-width:0">
+          <button class="secondary" id="savegh" type="button">Save</button></div>
+        <span class="hint">Stored only on this computer. GitHub Models has its own rate limits. Not yet tried with a real token: check the first PDF before relying on it.</span>
+        <div id="gh-model-row" hidden>
+          <label for="ghmodel" style="margin:0 0 6px">Model</label>
+          <select id="ghmodel"></select>
+        </div>
+      </div>
+    </div>
     <div class="msg" id="smsg" role="status"></div>
 
     <div class="sect">
@@ -553,6 +591,12 @@ async function refresh() {
   $("eng-login").checked = s.engine === "claude_login"; $("eng-key").checked = s.engine === "api_key";
   $("eng-gem").checked = s.engine === "gemini"; $("opt-gem").classList.toggle("sel", s.engine === "gemini");
   $("opt-login").classList.toggle("sel", s.engine === "claude_login"); $("opt-key").classList.toggle("sel", s.engine === "api_key");
+  for (const [p, o] of CHAT) {
+    $("eng-" + o.id).checked = s.engine === p; $("opt-" + o.id).classList.toggle("sel", s.engine === p);
+    $(o.id + "-state").textContent = s[p + "_key_set"] ? `A key is saved (${s[p + "_key_hint"]}).` + (s[p + "_model"] ? ` Model: ${s[p + "_model"]}.` : "")
+      : (s["env_" + p + "_key"] ? `Using the ${o.env} environment variable.` : "No key saved yet.");
+    if ((s[p + "_key_set"] || s["env_" + p + "_key"]) && !o.models) loadChatModels(p);
+  }
   $("gem-state").textContent = s.gemini_key_set ? `A key is saved (${s.gemini_key_hint}).` + (s.gemini_model ? ` Model: ${s.gemini_model}.` : "")
     : (s.env_gemini_key ? "Using the GEMINI_API_KEY environment variable." : "No key saved yet.");
   if ((s.gemini_key_set || s.env_gemini_key) && !gemModels) loadGemModels();
@@ -588,11 +632,15 @@ async function refresh() {
   } else if (s.engine === "gemini") {
     if ((s.gemini_key_set || s.env_gemini_key) && s.gemini_model) { dot = "ok"; text = "Google Gemini"; }
     else text = "Gemini: key not set";
+  } else if (s.engine === "openai" || s.engine === "github") {
+    const name = s.engine === "openai" ? "ChatGPT" : "GitHub Copilot";
+    if ((s[s.engine + "_key_set"] || s["env_" + s.engine + "_key"]) && s[s.engine + "_model"]) { dot = "ok"; text = name; }
+    else text = name + ": key not set";
   } else if (s.api_key_set || s.env_key) { dot = "ok"; text = "API key"; }
   else text = "API key: not set";
   $("bdot").className = "dot " + dot; $("btext").textContent = text;
   // the AI card on the front page: what is used, and a login button when it is needed
-  let detail = (ST.ai || "").replace(/^AI:\s*/, "").replace(/^(Claude login|Google Gemini|Claude API \(pay per use\)),\s*/, "");
+  let detail = (ST.ai || "").replace(/^AI:\s*/, "").replace(/^(Claude login|Google Gemini|ChatGPT \(OpenAI\)|GitHub Copilot \(GitHub Models\)|Claude API \(pay per use\)),\s*/, "");
   detail = detail.charAt(0).toUpperCase() + detail.slice(1);
   if (s.engine === "claude_login" && c.installed && !c.logged_in) detail = "Log in with your Claude Pro or Max account to start.";
   if (s.engine === "claude_login" && !c.installed) detail = "Claude Code is not installed. Open Settings to see how to install it, or choose another AI.";
@@ -601,6 +649,31 @@ async function refresh() {
   $("ailogin").textContent = c.login_running ? "Waiting for sign-in…" : "Log in with Claude";
   $("badge").textContent = $("ailogin").hidden ? "Change AI or log in" : "Other AI options";
   if (c.logged_in && loginPoll) { clearInterval(loginPoll); loginPoll = null; say("Logged in.", false); }
+}
+// ChatGPT (openai) and GitHub Copilot (github): same settings panel, same flow as the Gemini key
+const CHAT = Object.entries({ openai: { id: "oai", env: "OPENAI_API_KEY", name: "OpenAI", models: null },
+                              github: { id: "gh", env: "GITHUB_MODELS_TOKEN", name: "GitHub", models: null } });
+function showChatModels(p, models, current) {
+  const o = CHAT.find(c => c[0] === p)[1]; o.models = models;
+  opt($(o.id + "model"), models.map(m => [m.id, m.name === m.id ? m.id : `${m.name} (${m.id})`]));
+  if (current) $(o.id + "model").value = current;
+  $(o.id + "-model-row").hidden = !models.length;
+}
+async function loadChatModels(p) {
+  const o = CHAT.find(c => c[0] === p)[1]; o.models = [];
+  try { const j = await post("/api/chat/models", { provider: p }); showChatModels(p, j.models, j.current); }
+  catch (e) { o.models = null; say(e.message, true); }
+}
+for (const [p, o] of CHAT) {
+  $("save" + o.id).onclick = async () => {
+    $("save" + o.id).disabled = true; say(`Checking the key with ${o.name}…`);
+    try { const j = await post("/api/settings", { [p + "_key"]: $(o.id + "key").value, engine: p });
+          $(o.id + "key").value = ""; if (j[p + "_models"]) showChatModels(p, j[p + "_models"], j.settings[p + "_model"]);
+          say(j.settings[p + "_model"] ? `Key saved. Model: ${j.settings[p + "_model"]}.` : "Key removed."); refresh(); }
+    catch (e) { say(e.message, true); }
+    $("save" + o.id).disabled = false;
+  };
+  $(o.id + "model").onchange = async () => { try { await post("/api/settings", { [p + "_model"]: $(o.id + "model").value }); say("Saved."); refresh(); } catch (e) { say(e.message, true); } };
 }
 let gemModels = null;
 function showGemModels(models, current) {
@@ -696,7 +769,8 @@ refresh().then(() => { const c = ST.claude, s = ST.settings;
   SEC().forEach(b => b.checked = s.sections.includes(b.value));
   TC().forEach(i => i.value = s.practice_counts[i.dataset.tc]); checkSections(); updatePlan();
   if ((s.engine === "claude_login" && !(c.installed && c.logged_in)) || (s.engine === "api_key" && !(s.api_key_set || s.env_key))
-      || (s.engine === "gemini" && !((s.gemini_key_set || s.env_gemini_key) && s.gemini_model))) openPanel(); });
+      || (s.engine === "gemini" && !((s.gemini_key_set || s.env_gemini_key) && s.gemini_model))
+      || ((s.engine === "openai" || s.engine === "github") && !((s[s.engine + "_key_set"] || s["env_" + s.engine + "_key"]) && s[s.engine + "_model"]))) openPanel(); });
 
 // ---------------- jobs
 $("f").onsubmit = async e => {
@@ -725,7 +799,7 @@ function fail(msg) { $("state").innerHTML = `<span class="error">${esc(msg)}</sp
 function showConsole(lines, live) {
   const c = $("console");
   c.innerHTML = lines.map(l => {
-    const cls = /  Error: /.test(l) ? "err" : /  (Done\.|Gemini finished|Claude finished)/.test(l) ? "ok"
+    const cls = /  Error: /.test(l) ? "err" : /  (Done\.|Gemini finished|Claude finished|ChatGPT \(OpenAI\) finished|GitHub Copilot \(GitHub Models\) finished)/.test(l) ? "ok"
       : /  (AI: |The AI writes|The app does without AI)/.test(l) ? "ai" : "";
     return `<div class="${cls}">${esc(l)}</div>`; }).join("") + (live ? `<div class="live">… ${esc(live)}</div>` : "");
   if ($("follow").checked) c.scrollTop = c.scrollHeight;

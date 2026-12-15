@@ -2,7 +2,7 @@
 
 A desktop app for CBSE students and teachers (Ubuntu/Linux and Windows). Choose a **class,
 subject, book, chapters and (optionally) pages**. The app downloads the chapters from the
-official NCERT site (ncert.nic.in), has Claude or Google Gemini write the exam preparation material, and saves a
+official NCERT site (ncert.nic.in), has Claude, Google Gemini, ChatGPT or GitHub Copilot write the exam preparation material, and saves a
 **printable A4 PDF**. Tick what you want in it, for each chapter:
 
 | Notes | Questions with answers |
@@ -35,7 +35,7 @@ Settings (the **Settings** button at the top; **Quit** is next to it):
 
 ![Settings](docs/settings.png)
 
-## Three ways to run the AI (pick in Settings)
+## Five ways to run the AI (pick in Settings)
 
 | | **Claude login** | **API key** (Claude) | **Google Gemini** |
 |---|---|---|---|
@@ -45,6 +45,11 @@ Settings (the **Settings** button at the top; **Quit** is next to it):
 | Setup | Click **Log in with Claude** in Settings | Paste the key in Settings | Press **Get a free Gemini key** in Settings (opens Google AI Studio), copy the key, paste it and press Save; the app lists the models your key can use and picks a Flash model |
 
 Each person uses their own account or key; nothing is shared.
+
+**ChatGPT and GitHub Copilot** (added 2026-12-15, **not yet tried with a real key or token**; check the first PDF):
+- **ChatGPT (OpenAI):** paste an OpenAI API key (pay per use). The chapter PDF is sent to the model you choose; the key can also come from `OPENAI_API_KEY`.
+- **GitHub Copilot (GitHub Models):** paste a GitHub token with the *Models: Read-only* permission (created at github.com/settings/personal-access-tokens/new); it can also come from `GITHUB_MODELS_TOKEN`. GitHub Models takes text only, so the chapter's extracted text is sent and the AI does not see the book's pictures (the "Figures from the book" section still works, because the app cuts them out itself).
+- For both, Settings lists the models your key can use and picks the best guess; if a model is busy or out of quota the app tries up to two others.
 
 About Gemini:
 - The prompts were written and checked with Claude. Gemini's notes and answers may differ in
@@ -91,6 +96,14 @@ needed (Ubuntu 22.04 and later have it). If the installer says the `venv` module
 it offers to run `sudo apt install python3-venv` for you.
 
 ## Install on Windows 10/11
+
+**One command** (open PowerShell, paste, press Enter; run it again any time to update; not yet run on a real Windows PC by Claude, so tell the owner if it fails):
+
+```powershell
+irm https://raw.githubusercontent.com/vskgopus/public/ncert-prep/ncert_prep/setup.ps1 | iex
+```
+
+It downloads the app to `%LOCALAPPDATA%\ncert-app` and runs the installer below. Or by hand:
 
 1. Download https://github.com/vskgopus/public/archive/refs/heads/ncert-prep.zip and unzip it.
 2. In the `ncert_prep` folder, double-click **`install.bat`**. It checks for Python (offering
@@ -145,7 +158,7 @@ finished are kept. If the app was started from a terminal, the same lines are pr
 | `pdf_render.py`, `fonts/` | Printable PDF layout with the bundled DejaVu font (so H₂O, x², √, → print on any computer); draws the diagrams and tables and builds the practice test |
 | `certs/` | Public Let's Encrypt intermediate certificates. ncert.nic.in doesn't send its own, so this lets downloads verify properly |
 | `install.sh`, `ncert-prep.sh` | Linux installer and launcher |
-| `install.bat`, `install.ps1`, `start.bat` | Windows installer and launcher |
+| `setup.ps1`, `install.bat`, `install.ps1`, `start.bat` | Windows one-line installer, installer and launcher |
 | `pro/index.html` | A no-install page for claude.ai: choose the chapter and sections, download the chapter from NCERT and choose the file; Claude writes the material with the viewer's own claude.ai account (page capability `sample`) and the page lays out the printable document (built by `pro/build_page.py` from `pro/template.html`, `web/data.js`, `web/render.js` and `web/style.css`) |
 
 Notes:
