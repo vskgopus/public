@@ -463,4 +463,32 @@ $("btninstall").onclick = async () => {
   } catch (e) { lbl.textContent = "Failed: " + (e && e.message || e); }
   installPrompt = null;
 };
+// "Get the desktop app": show the steps for this computer's system first.
+function detectOS(nav = navigator) {
+  const ua = nav.userAgent || "", plat = (nav.userAgentData && nav.userAgentData.platform) || nav.platform || "";
+  if (/android/i.test(ua)) return "android";
+  if (/iphone|ipad|ipod/i.test(ua) || (/mac/i.test(plat) && nav.maxTouchPoints > 1)) return "ios";
+  if (/win/i.test(plat) || /windows/i.test(ua)) return "windows";
+  if (/mac/i.test(plat) || /mac os/i.test(ua)) return "mac";
+  if (/cros/i.test(ua)) return "other";
+  if (/linux|x11/i.test(plat + " " + ua)) return "linux";
+  return "other";
+}
+(function desktopCard() {
+  const os = detectOS(), names = { linux: "Ubuntu / Linux", windows: "Windows" };
+  const card = $("getapp"), secs = [...card.querySelectorAll("section[data-os]")];
+  const supported = os in names;
+  $("btndesktop").querySelector(".lbl").textContent = supported ? "Get for " + (os === "windows" ? "Windows" : "Linux") : "Desktop app";
+  $("osnote").textContent = supported ? "Detected " + names[os] + ": steps below. Also for " + (os === "linux" ? "Windows" : "Linux") + "." : "For Ubuntu / Linux and Windows computers";
+  if (supported) {
+    secs.forEach(x => { x.hidden = x.dataset.os !== os; });
+    $("osother").hidden = false;
+    $("osshowall").onclick = () => { secs.forEach(x => { x.hidden = false; }); $("osother").hidden = true; };
+  } else $("osnone").hidden = false;
+  $("btndesktop").onclick = () => { card.open = true; card.scrollIntoView({ behavior: "smooth", block: "start" }); };
+  card.querySelectorAll("[data-copy]").forEach(b => b.onclick = async () => {
+    try { await navigator.clipboard.writeText(b.dataset.copy); b.textContent = "Copied"; }
+    catch (e) { b.textContent = "Select the command and copy it"; }
+  });
+})();
 if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => {});

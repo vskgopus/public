@@ -38,7 +38,7 @@ svg.i { width: 20px; height: 20px; flex: none; stroke: currentColor; fill: none;
   .appbar .brand p { display: none; }
   .appbar .iconbtn { height: 32px; -webkit-app-region: no-drag; app-region: no-drag; }
 }
-@media (display-mode: standalone), (display-mode: window-controls-overlay) { #btninstall { display: none !important; } }
+@media (display-mode: standalone), (display-mode: window-controls-overlay) { #btninstall, #btndesktop { display: none !important; } }
 
 .ai { position: relative; overflow: hidden; border-radius: var(--radius); padding: 18px; margin: 6px 0 16px; color: #fff;
       background: linear-gradient(135deg, var(--g1), var(--g2)); box-shadow: 0 10px 30px rgba(59, 91, 219, .3); }
@@ -223,3 +223,6 @@ ol.keysteps { margin: 0; padding-left: 20px; color: var(--muted); font-size: .8r
   .doc .cover { min-height: 250mm; }
 }
 #manualtext { width: 100%; box-sizing: border-box; }
+
+#getapp .copybtn, #getapp .linkbtn { margin-top: 6px; padding: 6px 12px; border: 1px solid var(--line); border-radius: 999px; background: var(--chip); color: inherit; font: inherit; font-size: .85rem; cursor: pointer; }
+#getapp .linkbtn { margin: 0; border: 0; background: none; color: var(--accent); text-decoration: underline; padding: 0; }

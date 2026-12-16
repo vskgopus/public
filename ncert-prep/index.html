@@ -19,6 +19,8 @@
     <div class="brand"><h1>NCERTNotezo</h1><p>Study PDFs from NCERT books, in your browser</p></div>
     <button class="iconbtn" id="btninstall" type="button" hidden title="Install as an app with its own window and title bar">
       <svg class="i" viewBox="0 0 24 24"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M5 21h14"/></svg><span class="lbl">Install</span></button>
+    <button class="iconbtn" id="btndesktop" type="button" title="Get the desktop app for this computer">
+      <svg class="i" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/></svg><span class="lbl">Desktop app</span></button>
     <button class="iconbtn" id="btnsettings" type="button" aria-haspopup="dialog" title="Settings: AI and keys">
       <svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M4.2 4.2l2.1 2.1M17.7 17.7l2.1 2.1M2 12h3M19 12h3M4.2 19.8l2.1-2.1M17.7 6.3l2.1-2.1"/></svg>
       <span class="lbl">Settings</span></button>
@@ -116,30 +118,42 @@
     <div class="actionbar"><div class="inner"><button id="go" type="submit">Prepare exam material</button></div></div>
   </form>
   <details class="card noprint" id="getapp">
-    <summary><strong>Get the desktop app</strong> <span class="hint">Ubuntu / Linux and Windows: more AI choices (Claude login), the book's figures</span></summary>
-    <p class="hint" style="margin-top:10px">The desktop app downloads the chapters for you and can use your Claude Pro/Max login. Each person uses their own account or key; nothing is shared.</p>
+    <summary><strong>Get the desktop app</strong> <span class="hint" id="osnote">Ubuntu / Linux and Windows: more AI choices (Claude login), the book's figures</span></summary>
+    <p class="hint" style="margin-top:10px">The desktop app downloads the chapters for you and can use your Claude Pro/Max login. Each person uses their own account or key; nothing is shared. A web page cannot install it by itself, so you paste one command (or use the zip).</p>
     <p><a class="dl" href="https://github.com/vskgopus/public/archive/refs/heads/ncert-prep.zip" rel="noopener">Download the app (zip, for Linux and Windows)</a></p>
+    <p class="hint" id="osother" hidden><button class="linkbtn" id="osshowall" type="button">Show the steps for other systems</button></p>
 
+    <section data-os="linux">
     <h3>Ubuntu / Linux</h3>
     <ol class="steps">
       <li>Open a terminal (<b>Ctrl+Alt+T</b>).</li>
       <li>Paste this and press Enter (your Ubuntu password may be asked, to install Python and Git if missing):
-        <pre class="cmd">curl -fsSL https://raw.githubusercontent.com/vskgopus/public/ncert-prep/ncert_prep/setup.sh | bash</pre></li>
+        <pre class="cmd">curl -fsSL https://raw.githubusercontent.com/vskgopus/public/ncert-prep/ncert_prep/setup.sh | bash</pre>
+        <button class="copybtn" type="button" data-copy="curl -fsSL https://raw.githubusercontent.com/vskgopus/public/ncert-prep/ncert_prep/setup.sh | bash">Copy command</button></li>
       <li>Open <b>NCERTNotezo</b> from your app menu or desktop.</li>
-      <li>To update later, run the same command again. Your login, settings and PDFs are kept.</li>
+      <li>Optional, for its own window with a dark title bar: run this once, click <b>Install</b> in the page that opens, then start NCERTNotezo from the app menu as usual:
+        <pre class="cmd">bash ~/ncert-app/ncert_prep/ncert-prep.sh --install</pre>
+        <button class="copybtn" type="button" data-copy="bash ~/ncert-app/ncert_prep/ncert-prep.sh --install">Copy command</button></li>
+      <li>To update later, run the first command again. Your login, settings and PDFs are kept.</li>
     </ol>
     <p class="hint">Without the command: download the zip above, unzip it, open a terminal in the <code>ncert_prep</code> folder and run <code>bash install.sh</code>.</p>
+    </section>
 
+    <section data-os="windows">
     <h3>Windows 10 / 11</h3>
     <ol class="steps">
       <li>Open <b>PowerShell</b> (Start menu, type <code>powershell</code>, press Enter).</li>
       <li>Paste this and press Enter:
-        <pre class="cmd">irm https://raw.githubusercontent.com/vskgopus/public/ncert-prep/ncert_prep/setup.ps1 | iex</pre></li>
+        <pre class="cmd">irm https://raw.githubusercontent.com/vskgopus/public/ncert-prep/ncert_prep/setup.ps1 | iex</pre>
+        <button class="copybtn" type="button" data-copy="irm https://raw.githubusercontent.com/vskgopus/public/ncert-prep/ncert_prep/setup.ps1 | iex">Copy command</button></li>
       <li>If it says Python 3.10 or newer is missing, press Y to install it, then close PowerShell and run the command again.</li>
       <li>Open <b>NCERTNotezo</b> from the desktop or the Start menu.</li>
       <li>To update later, run the same command again. Your settings and PDFs are kept.</li>
     </ol>
-    <p class="hint">Without the command: download the zip above, right-click it, choose <b>Extract All</b>, open the <code>ncert_prep</code> folder and double-click <b>install.bat</b>. If Windows shows “Windows protected your PC”, click <b>More info</b>, then <b>Run anyway</b>.</p>
+    <p class="hint">Without the command: download the zip above, right-click it, choose <b>Extract All</b>, open the <code>ncert_prep</code> folder and double-click <b>install.bat</b>. If Windows shows “Windows protected your PC”, click <b>More info</b>, then <b>Run anyway</b>. The dark title bar option is not available on Windows yet.</p>
+    </section>
+
+    <p class="hint" id="osnone" hidden>The desktop app is for Ubuntu/Linux and Windows computers. On a Mac, phone or tablet, keep using this page.</p>
 
     <p class="hint"><b>First start:</b> click <b>Settings</b> in the app to log in with Claude, or paste your own key (Claude, Google Gemini, ChatGPT) or a GitHub token (Copilot). Keys stay on your computer.</p>
   </details>
