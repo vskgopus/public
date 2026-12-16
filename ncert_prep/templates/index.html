@@ -4,6 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>NCERTNotezo</title>
+<meta name="theme-color" content="#0b1220">
+<link rel="manifest" href="/manifest.webmanifest">
 <script>try { document.documentElement.dataset.theme = localStorage.getItem("ncert-theme") || "dark"; } catch (e) { document.documentElement.dataset.theme = "dark"; }</script>
 <style>
   /* "exam notebook" look: paper background, NCERT-style navy, saffron highlights. System fonts only (works offline). */
@@ -302,6 +304,20 @@
     :root:not([data-theme]) section.ai, :root[data-theme="auto"] section.ai { border: 1px solid rgba(107, 155, 255, .22); box-shadow: 0 14px 30px -18px rgba(31, 69, 144, .8); }
     :root:not([data-theme]) #go, :root[data-theme="auto"] #go { box-shadow: 0 12px 24px -14px rgba(31, 69, 144, .9); }
   }
+  /* Installed as an app (Chrome/Edge): no browser title bar. The header is the title bar: drag it to move the window; the
+     window buttons sit in the corner the browser reserves (titlebar-area). */
+  @media (display-mode: window-controls-overlay) {
+    .appbar { -webkit-app-region: drag; app-region: drag; user-select: none; margin-top: 0; padding-top: 0; padding-bottom: 0;
+              min-height: env(titlebar-area-height, 48px); padding-left: max(16px, env(titlebar-area-x, 0px));
+              padding-right: calc(100vw - env(titlebar-area-x, 0px) - env(titlebar-area-width, 100vw) + 8px); }
+    .appbar .logo { width: 30px; height: 30px; border-radius: 9px; }
+    .appbar .logo svg.i { width: 16px; height: 16px; }
+    .appbar .logo::after { width: 9px; height: 9px; }
+    .appbar .brand h1 { font-size: 1rem; }
+    .appbar .brand p { display: none; }
+    .appbar .iconbtn { height: 32px; -webkit-app-region: no-drag; app-region: no-drag; }
+  }
+  @media (display-mode: standalone), (display-mode: window-controls-overlay) { #btninstall { display: none !important; } }
 </style>
 </head>
 <body>
@@ -309,6 +325,8 @@
   <header class="appbar">
     <div class="logo" aria-hidden="true"><svg class="i" viewBox="0 0 24 24"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/><path d="M9 7h7M9 11h5"/></svg></div>
     <div class="brand"><h1>NCERTNotezo</h1><p>Printable CBSE study PDFs from NCERT books</p></div>
+    <button class="iconbtn" id="btninstall" type="button" hidden title="Install as an app with its own window and title bar">
+      <svg class="i" viewBox="0 0 24 24"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M5 21h14"/></svg><span class="lbl">Install</span></button>
     <button class="iconbtn" id="btntheme" type="button" title="Colour mode: Auto, Light, Dark or Paper">
       <svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 3v18" /><path d="M12 3a9 9 0 0 1 0 18z" fill="currentColor"/></svg><span class="lbl">Auto</span></button>
     <button class="iconbtn" id="btnsettings" type="button" aria-haspopup="dialog" title="Settings: AI, login, keys">
@@ -722,7 +740,16 @@ const THEMES = [["auto", "Auto"], ["light", "Light"], ["dark", "Dark"], ["paper"
 function showTheme() {
   const cur = document.documentElement.dataset.theme || "dark";
   $("btntheme").querySelector(".lbl").textContent = (THEMES.find(t => t[0] === cur) || THEMES[0])[1];
+  tintWindow();
 }
+// The app window's own title bar (Chrome/Edge --app mode) takes its colour from theme-color: follow the page, so it is
+// not a white ribbon above a dark page.
+function tintWindow() {
+  const bg = getComputedStyle(document.documentElement).getPropertyValue("--bg").trim();
+  const m = document.querySelector('meta[name="theme-color"]');
+  if (bg && m) m.content = bg;
+}
+matchMedia("(prefers-color-scheme: dark)").addEventListener("change", tintWindow);
 $("btntheme").onclick = () => {
   const cur = document.documentElement.dataset.theme || "dark";
   const next = THEMES[(THEMES.findIndex(t => t[0] === cur) + 1) % THEMES.length][0];
@@ -731,6 +758,22 @@ $("btntheme").onclick = () => {
   showTheme();
 };
 showTheme();
+// ---------------- install as an app (own title bar). Chrome offers it only on the fixed address the launcher uses.
+let installPrompt = null;
+addEventListener("beforeinstallprompt", e => { e.preventDefault(); installPrompt = e; $("btninstall").hidden = false; });
+addEventListener("appinstalled", () => { installPrompt = null; $("btninstall").querySelector(".lbl").textContent = "Installed: restart the app"; });
+$("btninstall").onclick = async () => {
+  const lbl = $("btninstall").querySelector(".lbl");
+  if (!installPrompt) { lbl.textContent = "Not offered by Chrome"; return; }
+  lbl.textContent = "Waiting for Chrome…";
+  try {
+    installPrompt.prompt();
+    const r = await installPrompt.userChoice;
+    lbl.textContent = r.outcome === "accepted" ? "Installed: restart the app" : "Install cancelled";
+  } catch (e) { lbl.textContent = "Failed: " + (e && e.message || e); }
+  installPrompt = null;
+};
+if ("serviceWorker" in navigator) navigator.serviceWorker.register("/sw.js").catch(() => {});
 // ---------------- sections to include
 const SEC = () => [...document.querySelectorAll("input[name=sec]")];
 function chosen() { return SEC().filter(b => b.checked).map(b => b.value); }

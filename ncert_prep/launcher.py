@@ -33,6 +33,54 @@ STATE = settings.data_dir() / "running.json"
 # App window: short enough for a laptop screen, and at least 1000 px wide so the page keeps its two-column layout.
 WINDOW_SIZE = "1040,700"
 
+# The page can be installed as an app (own title bar) only if its address stays the same, so use one fixed port
+# when it is free (a copy that cannot get it falls back to a free port and opens as a normal app window).
+PREFERRED_PORT = 47821
+
+
+def pick_port() -> int:
+    with socket.socket() as s:
+        if os.name == "posix":   # like the real server: connections left from a copy just closed must not count
+            s.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
+        try:
+            s.bind(("127.0.0.1", PREFERRED_PORT))
+            return PREFERRED_PORT
+        except OSError:
+            return free_port()
+
+
+def app_id_for(url: str) -> str:
+    """Chrome/Edge's id for the installed copy of the page at this address (manifest id "/"): the first 16 bytes of
+    the SHA-256 of "http://127.0.0.1:PORT/", each nibble written as a letter a-p. Worked out from Chromium's
+    rules, not yet checked against a real install: compare with the app's id in chrome://apps."""
+    import hashlib
+    digest = hashlib.sha256(url.encode()).digest()[:16]
+    return "".join(chr(ord("a") + (b >> 4)) + chr(ord("a") + (b & 15)) for b in digest)
+
+
+def installed_app_id(url: str, exe: str) -> str | None:
+    """The app id if the page is installed as an app for this browser (so `--app-id=` opens it without a title bar)."""
+    app_id = app_id_for(url)
+    name = os.path.basename(exe).lower()
+    edge = "edge" in name
+    if os.name == "nt":
+        base = Path(os.environ.get("LOCALAPPDATA", ""),
+                    r"Microsoft\Edge\User Data" if edge else r"Google\Chrome\User Data")
+        found = (base / "Default" / "Web Applications" / "Manifest Resources" / app_id).is_dir()
+    else:
+        found = (not edge) and (Path.home() / ".local/share/applications" / f"chrome-{app_id}-Default.desktop").is_file()
+    if not found and os.name == "posix" and not edge:
+        # An installed NCERTNotezo under another id means the id worked out above is wrong: say so, don't guess.
+        for f in (Path.home() / ".local/share/applications").glob("chrome-*-Default.desktop"):
+            try:
+                if "Name=NCERTNotezo" in f.read_text().splitlines():
+                    print(f"Note: an installed NCERTNotezo ({f.name}) does not match the expected app id {app_id}; "
+                          "opening the plain app window. Please report this.", flush=True)
+            except OSError:
+                pass
+    return app_id if found else None
+
+
 def free_port() -> int:
     with socket.socket() as s:
         s.bind(("127.0.0.1", 0))
@@ -108,9 +156,13 @@ def browser_env(env: dict | None = None) -> dict:
 
 
 def open_window(url: str) -> None:
-    """Prefer a chromeless app window; fall back to the default browser."""
+    """Prefer a chromeless app window; fall back to the default browser.
+    With --install: an ordinary browser window, where Chrome/Edge offer "Install" (they do not in an --app window)."""
     if os.environ.get("NCERT_NO_BROWSER"):
         return
+    if "--install" in sys.argv[1:]:
+        print("Install mode: in the browser window press the Install button in the page's header "
+              "(or the install icon in the address bar). Next start opens the installed app.", flush=True)
     candidates = ["google-chrome", "google-chrome-stable", "chromium", "chromium-browser", "microsoft-edge",
                   "brave-browser"]
     if os.name == "nt":
@@ -121,7 +173,11 @@ def open_window(url: str) -> None:
         path = exe if os.path.isfile(exe) else shutil.which(exe)
         if path:
             try:
-                subprocess.Popen([path, f"--app={url}", f"--window-size={WINDOW_SIZE}"], env=browser_env(),
+                app_id = installed_app_id(url, path)
+                args = ([path, url] if "--install" in sys.argv[1:] else
+                        [path, f"--app-id={app_id}"] if app_id
+                        else [path, f"--app={url}", f"--window-size={WINDOW_SIZE}"])
+                subprocess.Popen(args, env=browser_env(),
                                  stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
                 return
             except OSError:
@@ -158,7 +214,7 @@ def main() -> None:
     from werkzeug.serving import make_server
     import app as webapp
 
-    port = int(os.environ.get("PORT") or free_port())
+    port = int(os.environ.get("PORT") or pick_port())
     url = f"http://127.0.0.1:{port}/"
     server = make_server("127.0.0.1", port, webapp.app, threaded=True)
     threading.Thread(target=server.serve_forever, daemon=True).start()

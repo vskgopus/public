@@ -18,7 +18,9 @@ import time
 import traceback
 import uuid
 
-from flask import Flask, abort, jsonify, render_template, request, send_file
+from pathlib import Path
+
+from flask import Flask, Response, abort, jsonify, render_template, request, send_file
 
 import claude_cli
 import figures
@@ -70,6 +72,46 @@ def english_catalog() -> dict:
 @app.get("/")
 def index():
     return render_template("index.html", catalog=english_catalog(), token=TOKEN)
+
+
+# ------------------------------------------------------------------ installable web app (own title bar)
+# Chrome/Edge can install this page as an app. The installed window has no browser title bar: the page's own
+# header (window-controls-overlay) is the title bar. Needs the same address every time (launcher.PREFERRED_PORT).
+
+MANIFEST = {
+    "id": "/", "name": "NCERTNotezo", "short_name": "NCERTNotezo",
+    "description": "Printable CBSE study PDFs from NCERT books",
+    "start_url": "/", "scope": "/", "display": "standalone",
+    "display_override": ["window-controls-overlay", "standalone"],
+    "theme_color": "#0b1220", "background_color": "#0b1220",
+    "icons": [{"src": "/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any"},
+              {"src": "/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any"}],
+}
+
+
+@app.get("/manifest.webmanifest")
+def manifest():
+    resp = jsonify(MANIFEST)
+    resp.headers["Content-Type"] = "application/manifest+json"
+    return resp
+
+
+@app.get("/icon-<int:size>.png")
+def app_icon(size: int):
+    if size not in (192, 512):
+        abort(404)
+    from io import BytesIO
+    from PIL import Image
+    img = Image.open(Path(__file__).parent / "assets" / "icon.png").convert("RGBA").resize((size, size), Image.LANCZOS)
+    buf = BytesIO()
+    img.save(buf, "PNG")
+    return Response(buf.getvalue(), mimetype="image/png")
+
+
+@app.get("/sw.js")
+def service_worker():
+    # Installing needs a worker on some Chrome versions; this one caches nothing and answers nothing itself.
+    return Response("self.addEventListener('fetch', () => {});\n", mimetype="text/javascript")
 
 
 # ------------------------------------------------------------------ settings & login

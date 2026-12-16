@@ -24,4 +24,5 @@ for m in re.finditer(r"@media \(prefers-color-scheme: dark\) \{\s*([^{]+)\{", ht
     assert 'data-theme="auto"' in m.group(1), "system-dark rules must apply in Auto only: " + m.group(1)
 assert '|| "dark"; } catch (e) { document.documentElement.dataset.theme = "dark"; }' in html, "dark is the default mode"
 assert 'THEMES = [["auto", "Auto"], ["light", "Light"], ["dark", "Dark"], ["paper", "Paper"]]' in html
+assert '<meta name="theme-color"' in html and "function tintWindow()" in html and html.count("tintWindow();") >= 1, "window title bar follows the theme"
 print("OK - colour modes: button, remembered choice, set before paint, system dark only in Auto")
