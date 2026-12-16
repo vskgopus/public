@@ -1,14 +1,10 @@
 /* NCERTNotezo (browser version). Same look as the desktop app; print rules at the end. */
 :root {
-  --bg: #eef1f8; --bg2: #e6ebf6; --card: #ffffff; --ink: #141a2b; --muted: #5f6b80; --line: #e2e7f0;
-  --accent: #3b5bdb; --soft: #eef2ff; --chip: #f4f6fb; --ok: #0c8a5b; --warn: #b26a00; --err: #c92a2a;
-  --shade: rgba(12, 18, 34, .5); --shadow: 0 1px 2px rgba(20, 26, 43, .06), 0 8px 24px rgba(20, 26, 43, .08);
-  --radius: 20px; --g1: #3b5bdb; --g2: #6d3fd8;
-}
-@media (prefers-color-scheme: dark) {
-  :root { --bg: #0b0f1a; --bg2: #11172a; --card: #161d31; --ink: #e9edf7; --muted: #9aa5bd; --line: #262f48;
-          --accent: #7c93ff; --soft: #1e2744; --chip: #1b2339; --ok: #4cd4a0; --warn: #f5b84d; --err: #ff8787;
-          --shade: rgba(0, 0, 0, .65); --shadow: 0 1px 2px rgba(0, 0, 0, .3), 0 10px 28px rgba(0, 0, 0, .35); color-scheme: dark; }
+  /* Dark is the default (2026-12-16); there is no mode button in the browser version. */
+  --bg: #0b0f1a; --bg2: #11172a; --card: #161d31; --ink: #e9edf7; --muted: #9aa5bd; --line: #262f48;
+  --accent: #7c93ff; --soft: #1e2744; --chip: #1b2339; --ok: #4cd4a0; --warn: #f5b84d; --err: #ff8787;
+  --shade: rgba(0, 0, 0, .65); --shadow: 0 1px 2px rgba(0, 0, 0, .3), 0 10px 28px rgba(0, 0, 0, .35);
+  --radius: 20px; --g1: #3b5bdb; --g2: #6d3fd8; color-scheme: dark;
 }
 * { box-sizing: border-box; }
 html { -webkit-text-size-adjust: 100%; }
