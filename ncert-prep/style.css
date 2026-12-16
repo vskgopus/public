@@ -26,6 +26,20 @@ svg.i { width: 20px; height: 20px; flex: none; stroke: currentColor; fill: none;
 .iconbtn { display: inline-flex; align-items: center; gap: 6px; height: 40px; padding: 0 12px; border-radius: 12px; cursor: pointer;
            border: 1px solid var(--line); background: var(--card); color: var(--ink); font: inherit; font-size: .85rem; font-weight: 600; }
 
+/* Installed as an app (Chrome/Edge): no browser title bar. The header is the title bar: drag it to move the window; the
+   window buttons sit in the corner the browser reserves (titlebar-area). */
+@media (display-mode: window-controls-overlay) {
+  .appbar { -webkit-app-region: drag; app-region: drag; user-select: none; margin-top: 0; padding-top: 0; padding-bottom: 0;
+            min-height: env(titlebar-area-height, 48px); padding-left: max(16px, env(titlebar-area-x, 0px));
+            padding-right: calc(100vw - env(titlebar-area-x, 0px) - env(titlebar-area-width, 100vw) + 8px); }
+  .appbar .logo { width: 30px; height: 30px; border-radius: 9px; }
+  .appbar .logo svg.i { width: 16px; height: 16px; }
+  .appbar .brand h1 { font-size: 1rem; }
+  .appbar .brand p { display: none; }
+  .appbar .iconbtn { height: 32px; -webkit-app-region: no-drag; app-region: no-drag; }
+}
+@media (display-mode: standalone), (display-mode: window-controls-overlay) { #btninstall { display: none !important; } }
+
 .ai { position: relative; overflow: hidden; border-radius: var(--radius); padding: 18px; margin: 6px 0 16px; color: #fff;
       background: linear-gradient(135deg, var(--g1), var(--g2)); box-shadow: 0 10px 30px rgba(59, 91, 219, .3); }
 .ai::after { content: ""; position: absolute; right: -40px; top: -40px; width: 160px; height: 160px; border-radius: 50%; background: rgba(255, 255, 255, .12); }

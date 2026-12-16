@@ -448,3 +448,19 @@ fillClasses();
   el.textContent = A.line + " · "; l.href = A.license_url; l.target = "_blank"; l.rel = "noopener"; l.textContent = "Licence"; el.append(l); }
 aiCard();
 if (!engineReady()) setTimeout(openPanel, 400);
+// ---------------- install as an app (own window and title bar); Chrome/Edge only, offered by the browser itself
+let installPrompt = null;
+addEventListener("beforeinstallprompt", e => { e.preventDefault(); installPrompt = e; $("btninstall").hidden = false; });
+addEventListener("appinstalled", () => { installPrompt = null; $("btninstall").querySelector(".lbl").textContent = "Installed"; });
+$("btninstall").onclick = async () => {
+  const lbl = $("btninstall").querySelector(".lbl");
+  if (!installPrompt) { lbl.textContent = "Not offered by the browser"; return; }
+  lbl.textContent = "Waiting for the browser…";
+  try {
+    installPrompt.prompt();
+    const r = await installPrompt.userChoice;
+    lbl.textContent = r.outcome === "accepted" ? "Installed" : "Install cancelled";
+  } catch (e) { lbl.textContent = "Failed: " + (e && e.message || e); }
+  installPrompt = null;
+};
+if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => {});

@@ -18,6 +18,9 @@ With several chapters ticked, **Download all N chapters** opens every chapter's 
 or downloads and save them in one folder). Later, **Or choose the folder that holds them** (Chrome and Edge on a computer)
 attaches every chosen chapter found in that folder in one go.
 
+To use it like an app (its own window, no browser bars), open the page in Chrome or Edge on a computer and press **Install** in the
+page header (or the install icon in the address bar).
+
 The AI is your own: a Claude API key (pay per use, from console.anthropic.com), a free Gemini key
 (from aistudio.google.com/apikey), an OpenAI key (ChatGPT) or a GitHub token (Copilot, chapter text only; GitHub may not
 allow web pages to call it). The ChatGPT and Copilot options have not yet been tried with real keys. Keys stay in your
