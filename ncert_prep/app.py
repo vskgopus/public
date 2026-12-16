@@ -79,7 +79,7 @@ def index():
 # header (window-controls-overlay) is the title bar. Needs the same address every time (launcher.PREFERRED_PORT).
 
 MANIFEST = {
-    "id": "/", "name": "NCERTNotezo Desktop", "short_name": "NCERTNotezo",
+    "id": "/", "name": "NCERTNotezo", "short_name": "NCERTNotezo",
     "description": "Printable CBSE study PDFs from NCERT books",
     "start_url": "/", "scope": "/", "display": "standalone",
     "display_override": ["window-controls-overlay", "standalone"],

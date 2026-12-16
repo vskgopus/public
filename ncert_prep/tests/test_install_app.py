@@ -60,37 +60,57 @@ if os.name == "posix":   # a copy just closed leaves TIME_WAIT behind: the port 
     assert launcher.pick_port() == launcher.PREFERRED_PORT, "TIME_WAIT must not hide the fixed port"
 print("OK - launcher uses the fixed port when free")
 
-# the installed copy is found by its name (Chrome's .desktop file), never by a computed id
-assert j["name"] == launcher.INSTALLED_NAME == "NCERTNotezo Desktop", "manifest name is what the launcher looks for"
+# the installed copy is recorded (never looked up by name: the published page is installed as "NCERTNotezo" too)
+assert j["name"] == "NCERTNotezo"
 url = "http://127.0.0.1:47821/"
 exe = "/opt/google/chrome/google-chrome"
-real_id, web_id = "jnjdelpakmifahkabbijcabachffjkoe", "lplckepfkbdbcmmjibaaoopchmbdcbic"
+local_id, web_id = "jnjdelpakmifahkabbijcabachffjkoe", "lplckepfkbdbcmmjibaaoopchmbdcbic"
 if os.name != "nt":
+    import json, subprocess, threading, time
     d = TMP / ".local/share/applications"
     d.mkdir(parents=True)
-    assert launcher.installed_app_args(exe) is None, "not installed -> normal app window"
 
-    def desktop(app_id, name):   # the shape of a real Chrome-made file
-        (d / f"chrome-{app_id}-Default.desktop").write_text(
-            "[Desktop Entry]\nVersion=1.0\nTerminal=false\nType=Application\n"
-            f"Name={name}\nExec=/opt/google/chrome/google-chrome --profile-directory=Default --app-id={app_id}\n"
-            f"Icon=/x/{app_id}.png\nStartupWMClass=chrome-{app_id}-Default\n")
+    def desktop(app_id, name="NCERTNotezo"):   # the shape of a real Chrome-made file
+        f = d / f"chrome-{app_id}-Default.desktop"
+        f.write_text("[Desktop Entry]\nVersion=1.0\nTerminal=false\nType=Application\n"
+                     f"Name={name}\nExec=/opt/google/chrome/google-chrome --profile-directory=Default --app-id={app_id}\n"
+                     f"Icon=/x/{app_id}.png\nStartupWMClass=chrome-{app_id}-Default\n")
+        return f
 
-    desktop(web_id, "NCERTNotezo")   # the published page, installed: must not be taken for the local app
+    assert launcher.installed_app_args(exe) is None, "nothing recorded -> normal app window"
     desktop("fmpnliohjhemenmnlpbfagaolkdacoja", "Claude")
-    assert launcher.installed_app_args(exe) is None, "other apps with similar names are ignored"
-    desktop(real_id, "NCERTNotezo Desktop")
-    assert launcher.installed_app_args(exe) == ["--profile-directory=Default", f"--app-id={real_id}"]
-    assert launcher.installed_app_args("/usr/bin/microsoft-edge") is None, "Edge is not looked up on Linux"
+    web = desktop(web_id)
+    assert launcher.installed_app_args(exe) is None, "an installed app is not used unless recorded"
+    assert launcher._shortcut_files() == [web], "only NCERTNotezo shortcuts are considered"
+
+    # --install: a shortcut that appears while it watches is recorded (the published page's, installed earlier, is not)
+    t = threading.Thread(target=launcher.watch_for_install, kwargs=dict(timeout=20, interval=0.1))
+    t.start(); time.sleep(0.5)
+    desktop(local_id)
+    t.join(25)
+    assert not t.is_alive()
+    assert sorted(launcher.installed_app_args(exe)) == sorted(["--profile-directory=Default", f"--app-id={local_id}"])
+
+    # --use-app-id for an app installed before: saves its id, with the profile read from its shortcut
+    launcher.APP_RECORD.unlink()
+    saved = subprocess.run([sys.executable, str(ROOT / "launcher.py"), "--use-app-id", web_id], capture_output=True, text=True,
+                           env=dict(os.environ, NCERT_NO_BROWSER="1"))
+    assert saved.returncode == 0 and "Saved." in saved.stdout, saved
+    assert sorted(launcher.installed_app_args(exe)) == sorted(["--profile-directory=Default", f"--app-id={web_id}"])
+    bad = subprocess.run([sys.executable, str(ROOT / "launcher.py"), "--use-app-id", "nope"], capture_output=True, text=True)
+    assert bad.returncode == 2
+    assert launcher.installed_app_args("/usr/bin/microsoft-edge") is None, "Edge is not used on Linux"
+    desktop_file = d / f"chrome-{web_id}-Default.desktop"
+
     cmds = []
     launcher.subprocess.Popen = lambda args, **kw: cmds.append(args)
     launcher.shutil.which = lambda n: "/usr/bin/google-chrome" if n == "google-chrome" else None
     launcher.open_window(url)
-    assert cmds[0] == ["/usr/bin/google-chrome", "--profile-directory=Default", f"--app-id={real_id}"], cmds
-    (d / f"chrome-{real_id}-Default.desktop").unlink()
+    assert cmds[0][0] == "/usr/bin/google-chrome" and f"--app-id={web_id}" in cmds[0], cmds
+    desktop_file.unlink()   # uninstalled: the record is ignored
     launcher.open_window(url)
     assert cmds[1][1] == f"--app={url}", cmds
-print("OK - the installed copy is found by name and opens with --app-id, else a plain app window")
+print("OK - the installed app is recorded (--install watch or --use-app-id) and opened with --app-id; else a plain window")
 if os.name != "nt":
     sys.argv.append("--install")
     launcher.open_window(url)

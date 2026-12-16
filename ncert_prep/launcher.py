@@ -51,50 +51,87 @@ def pick_port() -> int:
             return free_port()
 
 
-# The local app's name as installed (manifest "name" in app.py). The published web page is installed as "NCERTNotezo",
-# so the two never get mixed up when the launcher looks for its own installed copy.
-INSTALLED_NAME = "NCERTNotezo Desktop"
+# Opening the installed copy (no title bar) needs Chrome's id for it, and Chrome's id cannot be worked out here (tried).
+# So it is recorded: `--install` watches for the shortcut Chrome makes when the app is installed and saves its
+# arguments; `--use-app-id ID` saves one by hand (for an app installed before). Names are not used: the published page
+# is installed as "NCERTNotezo" too.
+APP_RECORD = settings.data_dir() / "installed_app.json"
 
 
-def installed_app_args(exe: str, home: Path | None = None) -> list[str] | None:
-    """Arguments that open the installed copy of this page (no title bar), found by its name, or None.
-    Linux: Chrome writes ~/.local/share/applications/chrome-<id>-<profile>.desktop whose Exec has the app id.
-    Windows: the Start Menu shortcut Chrome/Edge made (its target holds --app-id=...); not checked on Windows."""
-    edge = "edge" in os.path.basename(exe).lower()
+def _shortcut_files(home: Path | None = None) -> list[Path]:
+    """The shortcut files Chrome (Linux) or Chrome/Edge (Windows) make for an installed app that are about NCERTNotezo."""
     if os.name == "nt":
-        return _windows_app_args(edge)
-    if edge:
-        return None
-    for f in sorted((home or Path.home()).glob(".local/share/applications/chrome-*.desktop")):
-        try:
-            lines = f.read_text().splitlines()
-        except OSError:
-            continue
-        if f"Name={INSTALLED_NAME}" not in lines:
-            continue
-        for line in lines:
+        start = Path(os.environ.get("APPDATA", ""), "Microsoft", "Windows", "Start Menu", "Programs")
+        return sorted(start.rglob("NCERTNotezo*.lnk")) if start.is_dir() else []
+    apps = (home or Path.home()) / ".local/share/applications"
+    return sorted(f for f in apps.glob("chrome-*.desktop") if "Name=NCERTNotezo" in _read(f).splitlines())
+
+
+def _read(f: Path) -> str:
+    try:
+        return f.read_text()
+    except (OSError, UnicodeDecodeError):
+        return ""
+
+
+def _shortcut_args(f: Path) -> list[str] | None:
+    """The browser arguments inside a shortcut file: --app-id=... and --profile-directory=..."""
+    if f.suffix == ".desktop":
+        for line in _read(f).splitlines():
             if line.startswith("Exec="):
                 try:
                     args = shlex.split(line[5:])[1:]
                 except ValueError:
-                    continue
+                    return None
                 if any(re.fullmatch(r"--app-id=[a-p]{32}", a) for a in args):
                     return [a for a in args if a.startswith(("--app-id=", "--profile-directory="))]
+        return None
+    try:
+        data = f.read_bytes()   # Windows .lnk: the target's arguments are stored as text
+    except OSError:
+        return None
+    for text in (data.decode("latin-1"), data.decode("utf-16-le", "ignore")):
+        m = re.search(r"--app-id=([a-p]{32})", text)
+        if m:
+            return [m.group(0)]
     return None
 
 
-def _windows_app_args(edge: bool) -> list[str] | None:
-    start = Path(os.environ.get("APPDATA", ""), "Microsoft", "Windows", "Start Menu", "Programs")
-    for lnk in start.rglob(f"{INSTALLED_NAME}*.lnk") if start.is_dir() else []:
-        try:
-            data = lnk.read_bytes()
-        except OSError:
-            continue
-        for text in (data.decode("latin-1"), data.decode("utf-16-le", "ignore")):
-            m = re.search(r"--app-id=([a-p]{32})", text)
-            if m and (("edge" in text.lower()) == edge):
-                return [m.group(0)]
-    return None
+def record_app(args: list[str], source: str) -> None:
+    APP_RECORD.parent.mkdir(parents=True, exist_ok=True)
+    APP_RECORD.write_text(json.dumps({"args": args, "source": source}))
+
+
+def installed_app_args(exe: str) -> list[str] | None:
+    """Arguments that open the recorded installed copy, or None (then a plain app window is used). Only Chrome is
+    supported on Linux; a recorded app whose shortcut is gone (uninstalled) is ignored."""
+    try:
+        rec = json.loads(APP_RECORD.read_text())
+        args = [a for a in rec["args"] if isinstance(a, str) and re.fullmatch(r"--(app-id=[a-p]{32}|profile-directory=[\w .-]+)", a)]
+        source = Path(rec.get("source", ""))
+    except (OSError, ValueError, KeyError, TypeError):
+        return None
+    if "edge" in os.path.basename(exe).lower() and os.name != "nt":
+        return None
+    if not any(a.startswith("--app-id=") for a in args) or not source.is_file():
+        return None
+    return args
+
+
+def watch_for_install(timeout: float = 900, interval: float = 2.0) -> None:
+    """Install mode: wait for a new NCERTNotezo shortcut and record it."""
+    seen = set(_shortcut_files())
+    end = time.time() + timeout
+    while time.time() < end:
+        for f in _shortcut_files():
+            if f not in seen:
+                args = _shortcut_args(f)
+                if args:
+                    record_app(args, str(f))
+                    print("Installed app recognised. From now on this opens it (no browser title bar).", flush=True)
+                    return
+                seen.add(f)
+        time.sleep(interval)
 
 
 def free_port() -> int:
@@ -209,6 +246,15 @@ def open_window(url: str) -> None:
 
 
 def main() -> None:
+    if "--use-app-id" in sys.argv[1:]:   # for an app installed before: bash ncert-prep.sh --use-app-id <32 letters>
+        rest = sys.argv[sys.argv.index("--use-app-id") + 1:]
+        if not rest or not re.fullmatch(r"[a-p]{32}", rest[0]):
+            print("Give the 32-letter app id (a-p), e.g. from the Exec line of ~/.local/share/applications/chrome-<id>-Default.desktop")
+            sys.exit(2)
+        src = next((f for f in _shortcut_files() if f"--app-id={rest[0]}" in _read(f)), None)
+        record_app((_shortcut_args(src) if src else None) or [f"--app-id={rest[0]}"], str(src) if src else "")
+        print("Saved." if src else "Saved, but no shortcut for this id was found, so it is ignored until one exists.")
+        return
     inst = running_instance()
     if inst:
         if inst["version"] == settings.code_version():
@@ -245,6 +291,8 @@ def main() -> None:
     for line in webapp.describe_ai():
         print(line, flush=True)
     print("Each job prints here what the AI writes and what the app does itself.", flush=True)
+    if "--install" in sys.argv[1:]:
+        threading.Thread(target=watch_for_install, daemon=True).start()
     if not os.environ.get("NCERT_NO_BROWSER"):
         open_window(url)
     try:
