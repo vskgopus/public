@@ -474,19 +474,21 @@ function detectOS(nav = navigator) {
   if (/linux|x11/i.test(plat + " " + ua)) return "linux";
   return "other";
 }
-(function desktopCard() {
-  const os = detectOS(), names = { linux: "Ubuntu / Linux", windows: "Windows" };
-  const card = $("getapp"), secs = [...card.querySelectorAll("section[data-os]")];
-  const supported = os in names;
+(function desktopDialog() {
+  const os = detectOS(), supported = os === "linux" || os === "windows";
+  const shade = $("appshade"), secs = [...shade.querySelectorAll("section[data-os]")], tabs = [...shade.querySelectorAll("[data-tab]")];
+  const pick = k => { secs.forEach(x => { x.hidden = x.dataset.os !== k; }); tabs.forEach(t => t.setAttribute("aria-selected", String(t.dataset.tab === k))); };
+  pick(supported ? os : "linux");
+  tabs.forEach(t => { if (t.dataset.tab === os) t.textContent += " (this computer)"; t.onclick = () => pick(t.dataset.tab); });
   $("btndesktop").querySelector(".lbl").textContent = supported ? "Get for " + (os === "windows" ? "Windows" : "Linux") : "Desktop app";
-  $("osnote").textContent = supported ? "Detected " + names[os] + ": steps below. Also for " + (os === "linux" ? "Windows" : "Linux") + "." : "For Ubuntu / Linux and Windows computers";
-  if (supported) {
-    secs.forEach(x => { x.hidden = x.dataset.os !== os; });
-    $("osother").hidden = false;
-    $("osshowall").onclick = () => { secs.forEach(x => { x.hidden = false; }); $("osother").hidden = true; };
-  } else $("osnone").hidden = false;
-  $("btndesktop").onclick = () => { card.open = true; card.scrollIntoView({ behavior: "smooth", block: "start" }); };
-  card.querySelectorAll("[data-copy]").forEach(b => b.onclick = async () => {
+  if (!supported) $("osnone").hidden = false;
+  let opener = null;
+  const open = e => { opener = e.currentTarget; shade.hidden = false; $("appclose").focus(); };
+  const close = () => { shade.hidden = true; if (opener) opener.focus(); };
+  $("btndesktop").onclick = open; $("footdesktop").onclick = open; $("appclose").onclick = close;
+  shade.onclick = e => { if (e.target === shade) close(); };
+  document.addEventListener("keydown", e => { if (e.key === "Escape" && !shade.hidden) close(); });
+  shade.querySelectorAll("[data-copy]").forEach(b => b.onclick = async () => {
     try { await navigator.clipboard.writeText(b.dataset.copy); b.textContent = "Copied"; }
     catch (e) { b.textContent = "Select the command and copy it"; }
   });

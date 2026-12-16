@@ -117,12 +117,20 @@
 
     <div class="actionbar"><div class="inner"><button id="go" type="submit">Prepare exam material</button></div></div>
   </form>
-  <details class="card noprint" id="getapp">
-    <summary><strong>Get the desktop app</strong> <span class="hint" id="osnote">Ubuntu / Linux and Windows: more AI choices (Claude login), the book's figures</span></summary>
-    <p class="hint" style="margin-top:10px">The desktop app downloads the chapters for you and can use your Claude Pro/Max login. Each person uses their own account or key; nothing is shared. A web page cannot install it by itself, so you paste one command (or use the zip).</p>
-    <p><a class="dl" href="https://github.com/vskgopus/public/archive/refs/heads/ncert-prep.zip" rel="noopener">Download the app (zip, for Linux and Windows)</a></p>
-    <p class="hint" id="osother" hidden><button class="linkbtn" id="osshowall" type="button">Show the steps for other systems</button></p>
+  <p class="foot noprint"><button class="linkbtn" id="footdesktop" type="button">Get the desktop app</button> for Ubuntu / Linux or Windows: Claude login, the book's figures.</p>
+  <p class="foot">Runs in your browser: your keys and files stay on this device, and the chapter goes only to the AI you choose.<br>
+    Chapters © NCERT, downloaded by you from ncert.nic.in. For personal study.<br>
+    <span id="about"></span></p>
+</div>
 
+<div id="appshade" class="noprint" hidden>
+  <div id="apppanel" role="dialog" aria-modal="true" aria-labelledby="ah">
+    <div class="ph"><h2 id="ah">Get the desktop app</h2><button class="x" id="appclose" type="button" aria-label="Close">×</button></div>
+    <p class="hint" id="osnote">The desktop app downloads the chapters for you and can use your Claude Pro/Max login. A web page cannot install it by itself, so you paste one command (or use the zip).</p>
+    <div class="tabs" role="tablist" aria-label="Your system">
+      <button type="button" role="tab" data-tab="linux">Ubuntu / Linux</button>
+      <button type="button" role="tab" data-tab="windows">Windows</button>
+    </div>
     <section data-os="linux">
     <h3>Ubuntu / Linux</h3>
     <ol class="steps">
@@ -136,7 +144,7 @@
         <button class="copybtn" type="button" data-copy="bash ~/ncert-app/ncert_prep/ncert-prep.sh --install">Copy command</button></li>
       <li>To update later, run the first command again. Your login, settings and PDFs are kept.</li>
     </ol>
-    <p class="hint">Without the command: download the zip above, unzip it, open a terminal in the <code>ncert_prep</code> folder and run <code>bash install.sh</code>.</p>
+    <p class="hint">Without the command: download the zip below, unzip it, open a terminal in the <code>ncert_prep</code> folder and run <code>bash install.sh</code>.</p>
     </section>
 
     <section data-os="windows">
@@ -150,16 +158,13 @@
       <li>Open <b>NCERTNotezo</b> from the desktop or the Start menu.</li>
       <li>To update later, run the same command again. Your settings and PDFs are kept.</li>
     </ol>
-    <p class="hint">Without the command: download the zip above, right-click it, choose <b>Extract All</b>, open the <code>ncert_prep</code> folder and double-click <b>install.bat</b>. If Windows shows “Windows protected your PC”, click <b>More info</b>, then <b>Run anyway</b>. The dark title bar option is not available on Windows yet.</p>
+    <p class="hint">Without the command: download the zip below, right-click it, choose <b>Extract All</b>, open the <code>ncert_prep</code> folder and double-click <b>install.bat</b>. If Windows shows “Windows protected your PC”, click <b>More info</b>, then <b>Run anyway</b>. The dark title bar option is not available on Windows yet.</p>
     </section>
 
-    <p class="hint" id="osnone" hidden>The desktop app is for Ubuntu/Linux and Windows computers. On a Mac, phone or tablet, keep using this page.</p>
-
+    <p class="hint" id="osnone" hidden>This computer looks like a Mac, phone or tablet: the desktop app is for Ubuntu/Linux and Windows, so keep using this page here. You can still read the steps above for another computer.</p>
+    <p><a class="dl" href="https://github.com/vskgopus/public/archive/refs/heads/ncert-prep.zip" rel="noopener">Download the app (zip, for Linux and Windows)</a></p>
     <p class="hint"><b>First start:</b> click <b>Settings</b> in the app to log in with Claude, or paste your own key (Claude, Google Gemini, ChatGPT) or a GitHub token (Copilot). Keys stay on your computer.</p>
-  </details>
-  <p class="foot">Runs in your browser: your keys and files stay on this device, and the chapter goes only to the AI you choose.<br>
-    Chapters © NCERT, downloaded by you from ncert.nic.in. For personal study.<br>
-    <span id="about"></span></p>
+  </div>
 </div>
 
 <div id="shade" class="noprint" hidden>
