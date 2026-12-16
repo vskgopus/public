@@ -10,6 +10,8 @@ from __future__ import annotations
 
 import json
 import os
+import re
+import shlex
 import shutil
 import signal
 import socket
@@ -49,36 +51,50 @@ def pick_port() -> int:
             return free_port()
 
 
-def app_id_for(url: str) -> str:
-    """Chrome/Edge's id for the installed copy of the page at this address (manifest id "/"): the first 16 bytes of
-    the SHA-256 of "http://127.0.0.1:PORT/", each nibble written as a letter a-p. Worked out from Chromium's
-    rules, not yet checked against a real install: compare with the app's id in chrome://apps."""
-    import hashlib
-    digest = hashlib.sha256(url.encode()).digest()[:16]
-    return "".join(chr(ord("a") + (b >> 4)) + chr(ord("a") + (b & 15)) for b in digest)
+# The local app's name as installed (manifest "name" in app.py). The published web page is installed as "NCERTNotezo",
+# so the two never get mixed up when the launcher looks for its own installed copy.
+INSTALLED_NAME = "NCERTNotezo Desktop"
 
 
-def installed_app_id(url: str, exe: str) -> str | None:
-    """The app id if the page is installed as an app for this browser (so `--app-id=` opens it without a title bar)."""
-    app_id = app_id_for(url)
-    name = os.path.basename(exe).lower()
-    edge = "edge" in name
+def installed_app_args(exe: str, home: Path | None = None) -> list[str] | None:
+    """Arguments that open the installed copy of this page (no title bar), found by its name, or None.
+    Linux: Chrome writes ~/.local/share/applications/chrome-<id>-<profile>.desktop whose Exec has the app id.
+    Windows: the Start Menu shortcut Chrome/Edge made (its target holds --app-id=...); not checked on Windows."""
+    edge = "edge" in os.path.basename(exe).lower()
     if os.name == "nt":
-        base = Path(os.environ.get("LOCALAPPDATA", ""),
-                    r"Microsoft\Edge\User Data" if edge else r"Google\Chrome\User Data")
-        found = (base / "Default" / "Web Applications" / "Manifest Resources" / app_id).is_dir()
-    else:
-        found = (not edge) and (Path.home() / ".local/share/applications" / f"chrome-{app_id}-Default.desktop").is_file()
-    if not found and os.name == "posix" and not edge:
-        # An installed NCERTNotezo under another id means the id worked out above is wrong: say so, don't guess.
-        for f in (Path.home() / ".local/share/applications").glob("chrome-*-Default.desktop"):
-            try:
-                if "Name=NCERTNotezo" in f.read_text().splitlines():
-                    print(f"Note: an installed NCERTNotezo ({f.name}) does not match the expected app id {app_id}; "
-                          "opening the plain app window. Please report this.", flush=True)
-            except OSError:
-                pass
-    return app_id if found else None
+        return _windows_app_args(edge)
+    if edge:
+        return None
+    for f in sorted((home or Path.home()).glob(".local/share/applications/chrome-*.desktop")):
+        try:
+            lines = f.read_text().splitlines()
+        except OSError:
+            continue
+        if f"Name={INSTALLED_NAME}" not in lines:
+            continue
+        for line in lines:
+            if line.startswith("Exec="):
+                try:
+                    args = shlex.split(line[5:])[1:]
+                except ValueError:
+                    continue
+                if any(re.fullmatch(r"--app-id=[a-p]{32}", a) for a in args):
+                    return [a for a in args if a.startswith(("--app-id=", "--profile-directory="))]
+    return None
+
+
+def _windows_app_args(edge: bool) -> list[str] | None:
+    start = Path(os.environ.get("APPDATA", ""), "Microsoft", "Windows", "Start Menu", "Programs")
+    for lnk in start.rglob(f"{INSTALLED_NAME}*.lnk") if start.is_dir() else []:
+        try:
+            data = lnk.read_bytes()
+        except OSError:
+            continue
+        for text in (data.decode("latin-1"), data.decode("utf-16-le", "ignore")):
+            m = re.search(r"--app-id=([a-p]{32})", text)
+            if m and (("edge" in text.lower()) == edge):
+                return [m.group(0)]
+    return None
 
 
 def free_port() -> int:
@@ -173,9 +189,9 @@ def open_window(url: str) -> None:
         path = exe if os.path.isfile(exe) else shutil.which(exe)
         if path:
             try:
-                app_id = installed_app_id(url, path)
+                installed = installed_app_args(path)
                 args = ([path, url] if "--install" in sys.argv[1:] else
-                        [path, f"--app-id={app_id}"] if app_id
+                        [path, *installed] if installed
                         else [path, f"--app={url}", f"--window-size={WINDOW_SIZE}"])
                 subprocess.Popen(args, env=browser_env(),
                                  stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)

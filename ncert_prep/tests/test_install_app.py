@@ -60,36 +60,37 @@ if os.name == "posix":   # a copy just closed leaves TIME_WAIT behind: the port 
     assert launcher.pick_port() == launcher.PREFERRED_PORT, "TIME_WAIT must not hide the fixed port"
 print("OK - launcher uses the fixed port when free")
 
-# app id: 32 letters a-p, stable, depends on the address
-a = launcher.app_id_for("http://127.0.0.1:47821/")
-assert re.fullmatch(r"[a-p]{32}", a) and a == launcher.app_id_for("http://127.0.0.1:47821/")
-assert a != launcher.app_id_for("http://127.0.0.1:47822/")
+# the installed copy is found by its name (Chrome's .desktop file), never by a computed id
+assert j["name"] == launcher.INSTALLED_NAME == "NCERTNotezo Desktop", "manifest name is what the launcher looks for"
+url = "http://127.0.0.1:47821/"
+exe = "/opt/google/chrome/google-chrome"
+real_id, web_id = "jnjdelpakmifahkabbijcabachffjkoe", "lplckepfkbdbcmmjibaaoopchmbdcbic"
 if os.name != "nt":
-    url = "http://127.0.0.1:47821/"
-    assert launcher.installed_app_id(url, "/usr/bin/google-chrome") is None, "not installed -> normal app window"
     d = TMP / ".local/share/applications"
     d.mkdir(parents=True)
-    (d / f"chrome-{a}-Default.desktop").write_text("[Desktop Entry]\n")
-    assert launcher.installed_app_id(url, "/usr/bin/google-chrome") == a
-    other = d / ("chrome-" + "p" * 32 + "-Default.desktop")
-    other.write_text("[Desktop Entry]\nName=NCERTNotezo\n")
-    import contextlib, io
-    buf = io.StringIO()
-    with contextlib.redirect_stdout(buf):
-        (d / f"chrome-{a}-Default.desktop").rename(d / "x.tmp")
-        assert launcher.installed_app_id(url, "/usr/bin/google-chrome") is None
-        (d / "x.tmp").rename(d / f"chrome-{a}-Default.desktop")
-    assert "does not match the expected app id" in buf.getvalue(), "id mismatch is reported"
-    other.unlink()
+    assert launcher.installed_app_args(exe) is None, "not installed -> normal app window"
+
+    def desktop(app_id, name):   # the shape of a real Chrome-made file
+        (d / f"chrome-{app_id}-Default.desktop").write_text(
+            "[Desktop Entry]\nVersion=1.0\nTerminal=false\nType=Application\n"
+            f"Name={name}\nExec=/opt/google/chrome/google-chrome --profile-directory=Default --app-id={app_id}\n"
+            f"Icon=/x/{app_id}.png\nStartupWMClass=chrome-{app_id}-Default\n")
+
+    desktop(web_id, "NCERTNotezo")   # the published page, installed: must not be taken for the local app
+    desktop("fmpnliohjhemenmnlpbfagaolkdacoja", "Claude")
+    assert launcher.installed_app_args(exe) is None, "other apps with similar names are ignored"
+    desktop(real_id, "NCERTNotezo Desktop")
+    assert launcher.installed_app_args(exe) == ["--profile-directory=Default", f"--app-id={real_id}"]
+    assert launcher.installed_app_args("/usr/bin/microsoft-edge") is None, "Edge is not looked up on Linux"
     cmds = []
     launcher.subprocess.Popen = lambda args, **kw: cmds.append(args)
     launcher.shutil.which = lambda n: "/usr/bin/google-chrome" if n == "google-chrome" else None
     launcher.open_window(url)
-    assert cmds[0] == ["/usr/bin/google-chrome", f"--app-id={a}"], cmds
-    (d / f"chrome-{a}-Default.desktop").unlink()
+    assert cmds[0] == ["/usr/bin/google-chrome", "--profile-directory=Default", f"--app-id={real_id}"], cmds
+    (d / f"chrome-{real_id}-Default.desktop").unlink()
     launcher.open_window(url)
     assert cmds[1][1] == f"--app={url}", cmds
-print("OK - installed copy opens with --app-id, else as a plain app window")
+print("OK - the installed copy is found by name and opens with --app-id, else a plain app window")
 if os.name != "nt":
     sys.argv.append("--install")
     launcher.open_window(url)
