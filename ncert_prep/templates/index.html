@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>NCERTNotezo</title>
-<script>try { document.documentElement.dataset.theme = localStorage.getItem("ncert-theme") || "auto"; } catch (e) { document.documentElement.dataset.theme = "auto"; }</script>
+<script>try { document.documentElement.dataset.theme = localStorage.getItem("ncert-theme") || "dark"; } catch (e) { document.documentElement.dataset.theme = "dark"; }</script>
 <style>
   /* "exam notebook" look: paper background, NCERT-style navy, saffron highlights. System fonts only (works offline). */
   :root {
@@ -720,11 +720,11 @@ $("quit").onclick = async () => {
 // ---------------- colour mode (Auto follows the system; the choice is remembered in this browser)
 const THEMES = [["auto", "Auto"], ["light", "Light"], ["dark", "Dark"], ["paper", "Paper"]];
 function showTheme() {
-  const cur = document.documentElement.dataset.theme || "auto";
+  const cur = document.documentElement.dataset.theme || "dark";
   $("btntheme").querySelector(".lbl").textContent = (THEMES.find(t => t[0] === cur) || THEMES[0])[1];
 }
 $("btntheme").onclick = () => {
-  const cur = document.documentElement.dataset.theme || "auto";
+  const cur = document.documentElement.dataset.theme || "dark";
   const next = THEMES[(THEMES.findIndex(t => t[0] === cur) + 1) % THEMES.length][0];
   document.documentElement.dataset.theme = next;
   try { localStorage.setItem("ncert-theme", next); } catch (e) { /* private window: the choice lasts until the page closes */ }

@@ -22,5 +22,6 @@ for name in ("dark", "paper", "light"):
     assert f':root[data-theme="{name}"]' in html, name
 for m in re.finditer(r"@media \(prefers-color-scheme: dark\) \{\s*([^{]+)\{", html):
     assert 'data-theme="auto"' in m.group(1), "system-dark rules must apply in Auto only: " + m.group(1)
+assert '|| "dark"; } catch (e) { document.documentElement.dataset.theme = "dark"; }' in html, "dark is the default mode"
 assert 'THEMES = [["auto", "Auto"], ["light", "Light"], ["dark", "Dark"], ["paper", "Paper"]]' in html
 print("OK - colour modes: button, remembered choice, set before paint, system dark only in Auto")
