@@ -98,6 +98,21 @@ try:
     launcher.main()
     assert opened == ["http://127.0.0.1:1/"] and not stopped, (opened, stopped)
     print("OK - busy older copy left running")
+    # 5. the installed app window only when this copy listens on the port the installed app opens
+    launcher.APP_RECORD = TMP / "installed_app.json"      # never the real record
+    shortcut = TMP / "chrome-x.desktop"
+    shortcut.write_text("x")
+    launcher.record_app(["--app-id=" + "a" * 32, "--profile-directory=Default"], str(shortcut))
+    on = f"http://127.0.0.1:{launcher.PREFERRED_PORT}/"
+    assert launcher.window_args("/usr/bin/google-chrome", on) == ["/usr/bin/google-chrome", "--app-id=" + "a" * 32,
+                                                                   "--profile-directory=Default"]
+    off = launcher.window_args("/usr/bin/google-chrome", "http://127.0.0.1:47461/")
+    assert off[:2] == ["/usr/bin/google-chrome", "--app=http://127.0.0.1:47461/"], off
+    assert launcher.window_args("/usr/bin/google-chrome", "http://127.0.0.1:47461/", True) == \
+        ["/usr/bin/google-chrome", "http://127.0.0.1:47461/"]
+    shortcut.unlink()      # uninstalled: a plain app window even on the fixed port
+    assert launcher.window_args("/usr/bin/google-chrome", on)[1].startswith("--app=")
+    print("OK - installed app window only on its own port; any other port gets a normal app window")
 finally:
     for p in procs:
         if p.poll() is None:

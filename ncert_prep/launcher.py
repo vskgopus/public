@@ -19,6 +19,7 @@ import subprocess
 import sys
 import threading
 import time
+import urllib.parse
 import urllib.request
 import webbrowser
 from pathlib import Path
@@ -208,6 +209,21 @@ def browser_env(env: dict | None = None) -> dict:
     return env
 
 
+def window_args(exe: str, url: str, install_mode: bool = False) -> list[str]:
+    """The command that opens the page. The installed app always opens the fixed address (PREFERRED_PORT), so
+    it is used only when this copy really listens there; on any other port a plain app window is opened at the
+    real address (the installed window would only say 'refused to connect')."""
+    if install_mode:
+        return [exe, url]
+    installed = installed_app_args(exe)
+    if installed and urllib.parse.urlsplit(url).port != PREFERRED_PORT:
+        print(f"The installed app opens port {PREFERRED_PORT}, but this copy listens on {url} (port "
+              f"{PREFERRED_PORT} was busy when it started), so a normal app window is opened instead. Quit the app "
+              "and start it again to get the installed window back.", flush=True)
+        installed = None
+    return [exe, *installed] if installed else [exe, f"--app={url}", f"--window-size={WINDOW_SIZE}"]
+
+
 def open_window(url: str) -> None:
     """Prefer a chromeless app window; fall back to the default browser.
     With --install: an ordinary browser window, where Chrome/Edge offer "Install" (they do not in an --app window)."""
@@ -226,10 +242,7 @@ def open_window(url: str) -> None:
         path = exe if os.path.isfile(exe) else shutil.which(exe)
         if path:
             try:
-                installed = installed_app_args(path)
-                args = ([path, url] if "--install" in sys.argv[1:] else
-                        [path, *installed] if installed
-                        else [path, f"--app={url}", f"--window-size={WINDOW_SIZE}"])
+                args = window_args(path, url, "--install" in sys.argv[1:])
                 subprocess.Popen(args, env=browser_env(),
                                  stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
                 return
