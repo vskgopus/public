@@ -346,6 +346,63 @@ def download_chapter_pdf(code: str, number: int, log=None, source: str = "auto")
     return path.read_bytes()
 
 
+# --------------------------------------------------------------------------- the library (whole books saved ahead)
+
+def saved_chapter(code: str, number: int) -> bool:
+    """Is this chapter already saved on this computer? (A quick look at the file; it is not opened.)"""
+    path = CACHE_DIR / f"{code}{number:02d}.pdf"
+    return path.exists() and path.stat().st_size > 1000
+
+
+def library_books(catalog: dict, cls: str, subject: str | None = None) -> list[dict]:
+    """The books of a class (or one subject of it), each with its subject, how many chapters it has
+    and how many of them are saved here. Needs no network."""
+    out = []
+    for subj, books in sorted(catalog.get(cls, {}).items()):
+        if subject and subj != subject:
+            continue
+        for b in books:
+            nums = range(b["first_chapter"], b["last_chapter"] + 1)
+            out.append({"subject": subj, "code": b["code"], "title": b["title"], "total": len(nums),
+                        "first_chapter": b["first_chapter"], "last_chapter": b["last_chapter"],
+                        "saved": sum(saved_chapter(b["code"], n) for n in nums)})
+    return out
+
+
+def download_library(books: list[dict], log, source: str = "auto", cancel=None, progress=None) -> dict:
+    """Save every chapter of `books` (as library_books() lists them) that is not saved yet, going to the
+    network only for those. One chapter that cannot be had is noted and the rest go on; after 5 such failures
+    in a row (the site or the connection is down) it gives up. Returns the counts and the failed chapters."""
+    todo = [(b, n) for b in books for n in range(b["first_chapter"], b["last_chapter"] + 1)]
+    result = {"had": 0, "got": 0, "failed": [], "stopped": False}
+    streak = 0
+    for i, (b, n) in enumerate(todo, 1):
+        if cancel is not None and cancel.is_set():
+            result["stopped"] = True
+            break
+        if saved_chapter(b["code"], n):
+            result["had"] += 1
+            continue
+        name = f"{b['title']}, chapter {n}"
+        if progress:
+            progress(f"{i}/{len(todo)}: {name}")
+        try:
+            download_chapter_pdf(b["code"], n, log=log, source=source)
+        except DownloadError as e:
+            result["failed"].append(f"{name}: {e}")
+            log(f"{name}: not saved. {e}")
+            streak = 0 if e.not_found else streak + 1          # a missing file is not a sign that the site is down
+            if streak >= 5:
+                log("Five chapters in a row failed, so the connection or the site is probably down; stopping. "
+                    "Run it again later: what is saved is kept.")
+                break
+            continue
+        streak = 0
+        result["got"] += 1
+        log(f"Saved {name} ({chapter_source(b['code'], n).kind}).")
+    return result
+
+
 def _slice_pdf(data: bytes, lo: int, hi: int) -> bytes:
     """Return pages lo..hi (0-based, inclusive) as a new PDF."""
     reader = PdfReader(io.BytesIO(data))

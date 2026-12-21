@@ -672,15 +672,76 @@ def job_pdf(job_id):
                      as_attachment=request.args.get("download") == "1", download_name=job["filename"])
 
 
+# ------------------------------------------------------------------ books saved on this computer
+# Chapters are always looked for in ncert.CACHE_DIR first (ncert.download_chapter_pdf); this saves a whole
+# subject or class there ahead of time, so later runs need no network for the book.
+
+@app.get("/api/library")
+def api_library():
+    cls, subject = request.args.get("cls", ""), request.args.get("subject") or None
+    books = ncert.library_books(english_catalog(), cls, subject)
+    if not books:
+        return jsonify(error="No such class or subject."), 400
+    return jsonify(books=books, folder=str(ncert.CACHE_DIR), total=sum(b["total"] for b in books),
+                   saved=sum(b["saved"] for b in books))
+
+
+@app.post("/api/library/download")
+def library_download():
+    f = request.get_json(force=True)
+    cls, subject = str(f.get("cls", "")), f.get("subject") or None
+    books = ncert.library_books(english_catalog(), cls, subject)
+    if not books:
+        return jsonify(error="No such class or subject."), 400
+    if any(j.get("kind") == "library" and j["status"] in ("queued", "running") for j in JOBS.values()):
+        return jsonify(error="A download is already running."), 409
+    source = settings.load()["chapter_source"]
+    job_id = uuid.uuid4().hex[:12]
+    job = JOBS[job_id] = {"kind": "library", "status": "queued", "log": [], "file": None, "error": None,
+                          "started": time.time(), "progress": "", "cancel": threading.Event(), "manual": None,
+                          "chapter_files": []}
+    threading.Thread(target=_run_library, args=(job_id, books, source if source in ncert.SOURCES else "auto"),
+                     daemon=True).start()
+    return jsonify(id=job_id)
+
+
+def _run_library(job_id: str, books: list[dict], source: str) -> None:
+    job = JOBS[job_id]
+
+    def log(msg: str) -> None:
+        line = f"{time.strftime('%H:%M:%S')}  {msg}"
+        job["log"].append(line)
+        job["progress"] = ""
+        print(line, flush=True)
+
+    try:
+        job["status"] = "running"
+        log(f"Saving {len(books)} book{'s' if len(books) != 1 else ''} in {ncert.CACHE_DIR} "
+            "(chapters already there are not downloaded again).")
+        r = ncert.download_library(books, log, source=source, cancel=job["cancel"],
+                                   progress=lambda m: job.__setitem__("progress", m))
+        log(f"Done: {r['got']} downloaded, {r['had']} already saved, {len(r['failed'])} could not be had.")
+        if r["stopped"]:
+            job["status"], job["error"] = "stopped", "Stopped. What was saved is kept."
+        elif r["failed"]:
+            job["status"], job["error"] = "error", f"{len(r['failed'])} chapter(s) could not be saved; see the log."
+        else:
+            job["status"] = "done"
+    except Exception as e:                       # never leave the page waiting
+        job["status"], job["error"] = "error", f"{type(e).__name__}: {e}"
+
+
 @app.post("/api/open-folder")
 def open_folder():
-    """Open the folder with the finished PDFs in the file manager."""
+    """Open the folder with the finished PDFs (or, with which="books", the saved NCERT chapters) in the file manager."""
     import subprocess
     import sys
+    folder = ncert.CACHE_DIR if (request.get_json(silent=True) or {}).get("which") == "books" else OUT_DIR
+    folder.mkdir(parents=True, exist_ok=True)
     if os.name == "nt":
-        os.startfile(OUT_DIR)  # type: ignore[attr-defined]
+        os.startfile(folder)  # type: ignore[attr-defined]
     else:
-        subprocess.Popen(["open" if sys.platform == "darwin" else "xdg-open", str(OUT_DIR)])
+        subprocess.Popen(["open" if sys.platform == "darwin" else "xdg-open", str(folder)])
     return jsonify(ok=True)
 
 

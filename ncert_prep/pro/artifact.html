@@ -162,6 +162,13 @@
 }
 #manualtext { width: 100%; box-sizing: border-box; }
 
+#apppanel .copybtn, #apppanel .linkbtn { margin-top: 6px; padding: 6px 12px; border: 1px solid var(--line); border-radius: 999px; background: var(--chip); color: inherit; font: inherit; font-size: .85rem; cursor: pointer; }
+#apppanel .linkbtn { margin: 0; border: 0; background: none; color: var(--accent); text-decoration: underline; padding: 0; }
+.linkbtn { border: 0; background: none; color: var(--accent); text-decoration: underline; padding: 0; font: inherit; cursor: pointer; }
+#apppanel .tabs { display: flex; gap: 8px; margin: 10px 0 4px; }
+#apppanel .tabs button { flex: 1; padding: 9px 12px; border-radius: 999px; border: 1px solid var(--line); background: var(--chip); color: inherit; font: inherit; font-weight: 600; cursor: pointer; }
+#apppanel .tabs button[aria-selected="true"] { background: var(--accent); border-color: var(--accent); color: #fff; }
+
   .doc { margin-top: 20px; }
   @media print { .wrap > header, .cols, .prep, .foot { display: none !important; } .wrap { max-width: none; padding: 0; } }
 </style>

@@ -547,6 +547,18 @@
     </div>
 
     <div class="sect">
+      <label style="margin:0">Books on this computer</label>
+      <span class="hint">Save whole books ahead of time. The app always looks here first and only goes to the
+        internet for chapters that are missing. It uses the class and subject chosen under "Choose the book".
+        <span id="libinfo"></span></span>
+      <div class="row"><button class="secondary" id="libsubject" type="button">Save this subject</button>
+        <button class="secondary" id="libclass" type="button">Save the whole class</button>
+        <button class="secondary" id="libstop" type="button" hidden>Stop</button>
+        <button class="secondary" id="libfolder" type="button">Open books folder</button></div>
+      <span class="hint" id="libstate" role="status"></span>
+    </div>
+
+    <div class="sect">
       <span class="hint">Finished PDFs are saved in <code id="outdir"></code></span>
       <div class="row"><button class="secondary" id="openfolder" type="button">Open PDF folder</button>
         <button class="secondary" id="quit" type="button">Quit app</button></div>
@@ -728,6 +740,37 @@ $("savegem").onclick = async () => {
 $("gemmodel").onchange = async () => { try { await post("/api/settings", { gemini_model: $("gemmodel").value }); say("Saved."); refresh(); } catch (e) { say(e.message, true); } };
 $("split").onchange = async () => { await post("/api/settings", { split_pages: $("split").value }); say("Saved."); };
 $("chsource").onchange = async () => { try { await post("/api/settings", { chapter_source: $("chsource").value }); say("Saved."); } catch (e) { say(e.message, true); } };
+// ---------------- books saved on this computer
+let LIB = null;
+async function libInfo() {
+  const cls = $("cls").value, subject = $("subject").value;
+  $("libsubject").textContent = `Save ${subject}`; $("libclass").textContent = `Save all of ${clsLabel(cls)}`;
+  try {
+    const [a, b] = await Promise.all([fetch(`/api/library?cls=${encodeURIComponent(cls)}&subject=${encodeURIComponent(subject)}`).then(r => r.json()),
+                                      fetch(`/api/library?cls=${encodeURIComponent(cls)}`).then(r => r.json())]);
+    $("libinfo").textContent = `Saved here: ${a.saved} of ${a.total} chapters of ${subject}; ${b.saved} of ${b.total} chapters of ${clsLabel(cls)}. Folder: ${a.folder}`;
+  } catch { $("libinfo").textContent = ""; }
+}
+async function libStart(subject) {
+  $("libsubject").disabled = $("libclass").disabled = true; $("libstop").hidden = false; $("libstop").disabled = false;
+  $("libstate").textContent = "Starting …";
+  try { LIB = (await post("/api/library/download", { cls: $("cls").value, subject })).id; libPoll(LIB); }
+  catch (e) { $("libstate").textContent = e.message; libEnd(); }
+}
+function libEnd() { $("libsubject").disabled = $("libclass").disabled = false; $("libstop").hidden = true; LIB = null; libInfo(); }
+async function libPoll(id) {
+  let j;
+  try { j = await fetch(`/api/jobs/${id}`).then(r => r.json()); } catch { return setTimeout(() => libPoll(id), 3000); }
+  const last = j.log[j.log.length - 1] || "";
+  if (j.status === "running" || j.status === "queued") { $("libstate").textContent = j.progress ? `Downloading ${j.progress}` : last; return setTimeout(() => libPoll(id), 1500); }
+  $("libstate").textContent = (j.status === "done" ? "All saved. " : (j.error || "") + " ") + last; libEnd();
+}
+$("libsubject").onclick = () => libStart($("subject").value);
+$("libclass").onclick = () => libStart("");
+$("libstop").onclick = async () => { if (LIB) { $("libstop").disabled = true; await post(`/api/jobs/${LIB}/stop`).catch(() => {}); } };
+$("libfolder").onclick = () => post("/api/open-folder", { which: "books" }).catch(e => say(e.message, true));
+$("btnsettings").addEventListener("click", libInfo);
+$("cls").addEventListener("change", libInfo); $("subject").addEventListener("change", libInfo);
 $("openfolder").onclick = () => post("/api/open-folder").catch(e => say(e.message, true));
 $("btnquit").onclick = () => $("quit").onclick();
 $("quit").onclick = async () => {
